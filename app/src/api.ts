@@ -79,10 +79,11 @@ export interface PublicSettings {
 
 export type PaymentStatus = 'pending' | 'approved' | 'paid' | 'rejected';
 
-/** A top-up the customer says they paid; credited only after the admin checks the UTR. */
+/** A fund request opened from Add Money; credited only after the admin checks the payment. */
 export interface DepositRow {
-  id: number; amount: number; utr: string; /** UPI ID or mobile the customer paid from. */
-  payer: string | null; status: PaymentStatus; remark: string | null; date: string;
+  id: number; amount: number;
+  /** '-' for the requests the app files without a UTR; older app claims keep their real UTR. */
+  utr: string; payer: string | null; status: PaymentStatus; remark: string | null; date: string;
 }
 
 /** A withdrawal request; the amount is held from the balance when it is created. */

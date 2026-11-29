@@ -1,6 +1,6 @@
 // Add money lives in ./addmoney (the two-step UPI checkout); withdraw and history are here.
 import { useEffect, useState, type FormEvent } from 'react';
-import { IndianRupee } from 'lucide-react';
+import { IndianRupee, RotateCw } from 'lucide-react';
 import { PageHeader } from './screens';
 import { useAppData } from './appdata';
 import { api, type MyPayments } from './api';
@@ -124,16 +124,23 @@ export function FundHistoryScreen({ kind, onBack }: { kind: 'deposit' | 'withdra
   const [data, setData] = useState<MyPayments | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let alive = true;
+  // Every request the customer made lives on the server, so the list is reloaded on open and
+  // again whenever they come back to the app (for example after paying in their UPI app).
+  const load = () => {
+    setError('');
     api<MyPayments>('GET', '/payments/mine')
-      .then((d) => { if (alive) setData(d); })
-      .catch((e) => { if (alive) setError((e as Error).message); });
-    return () => { alive = false; };
+      .then(setData)
+      .catch((e) => setError((e as Error).message));
+  };
+  useEffect(load, []);
+  useEffect(() => {
+    const onShow = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
   }, []);
 
   const rows = !data ? [] : kind === 'deposit'
-    ? data.deposits.map((d) => ({ id: d.id, amount: d.amount, date: d.date, status: d.status, note: `UTR ${d.utr}${d.payer ? ` · from ${d.payer}` : ''}${d.remark ? ` · ${d.remark}` : ''}` }))
+    ? data.deposits.map((d) => ({ id: d.id, amount: d.amount, date: d.date, status: d.status, note: `${d.utr && d.utr !== '-' ? `UTR ${d.utr}` : 'Add money request'}${d.payer ? ` · from ${d.payer}` : ''}${d.remark ? ` · ${d.remark}` : ''}` }))
     : data.withdrawals.map((w) => ({ id: w.id, amount: w.amount, date: w.date, status: w.status, note: w.method === 'upi' ? `UPI ${w.upi ?? ''}` : `Bank ${w.accountNo ? `••${w.accountNo.slice(-4)}` : ''}` }));
 
   return (
@@ -141,6 +148,7 @@ export function FundHistoryScreen({ kind, onBack }: { kind: 'deposit' | 'withdra
       <PageHeader
         title={kind === 'deposit' ? 'ADD FUND HISTORY' : 'WITHDRAW HISTORY'}
         onBack={onBack}
+        right={<button className="icon-btn" aria-label="Refresh" onClick={load}><RotateCw size={20} /></button>}
       />
       <div className="hub">
         {error && <div className="info-box bad">{error}</div>}

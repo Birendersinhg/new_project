@@ -153,7 +153,7 @@ db.exec(`
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id),
     amount INTEGER NOT NULL CHECK (amount > 0),
-    utr TEXT NOT NULL UNIQUE,
+    utr TEXT NOT NULL,
     payer TEXT,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
     remark TEXT,
@@ -219,6 +219,39 @@ db.exec(`
 // Databases created before the payer column existed need it added once.
 const paymentCols = db.prepare('PRAGMA table_info(upi_payments)').all() as { name: string }[];
 if (!paymentCols.some((c) => c.name === 'payer')) db.exec('ALTER TABLE upi_payments ADD COLUMN payer TEXT');
+
+// Fund requests no longer carry a UTR (the app sends the amount and the column keeps '-'), so the
+// old UNIQUE on utr would allow only one such request. Rebuild the table once without it.
+const paymentsSql = (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'upi_payments'").get() as { sql: string }).sql;
+if (/utr TEXT NOT NULL UNIQUE/i.test(paymentsSql)) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`ALTER TABLE upi_payments RENAME TO upi_payments_old;
+      CREATE TABLE upi_payments (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        utr TEXT NOT NULL,
+        payer TEXT,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+        remark TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        reviewed_at TEXT
+      );
+      INSERT INTO upi_payments (id, user_id, amount, utr, payer, status, remark, created_at, reviewed_at)
+        SELECT id, user_id, amount, utr, payer, status, remark, created_at, reviewed_at FROM upi_payments_old;
+      DROP TABLE upi_payments_old;
+      CREATE INDEX IF NOT EXISTS upi_payments_user ON upi_payments (user_id, id);
+      CREATE INDEX IF NOT EXISTS upi_payments_status ON upi_payments (status, id);`);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON');
+  }
+}
 
 // Databases created before bids could be reverted have a narrower status check; rebuild that table once.
 const bidsSql = (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'bids'").get() as { sql: string }).sql;

@@ -331,9 +331,9 @@ route('GET', '/api/passbook', (ctx) => {
 });
 
 // ---------- UPI payments (intent only, no gateway) ----------
-// A UPI link opens the customer's payment app; it can never confirm a payment. So a top-up
-// is a *claim*: the customer pays, sends the 12-digit UTR, and an admin approves it in the
-// dashboard. Only that approval credits the wallet.
+// A UPI link opens the customer's payment app; it can never confirm a payment. So a top-up is a
+// fund *request*: the app sends the amount, the customer pays, and an admin checks their bank.
+// Only that approval credits the wallet. No UTR or payer details are asked for.
 const MAX_AMOUNT = 500_000;
 
 /** Payee details the app needs to build the link; sent with /api/settings. */
@@ -361,7 +361,7 @@ function publicTrust() {
   return { title: getSetting('trust_title'), items };
 }
 
-/** The customer's own UPI ID or the mobile number they paid from, used to match the UTR. */
+/** Older app builds still send the UPI ID / mobile they paid from; it is checked when present. */
 function payerOf(v: unknown): string {
   const raw = String(v ?? '').trim();
   if (!raw) throw new HttpError(400, 'Enter the UPI ID or mobile number you paid from');
@@ -382,21 +382,25 @@ route('POST', '/api/payments/upi', (ctx) => {
   const amount = int(ctx.body.amount, 'Amount');
   if (amount < upi.minDeposit) throw new HttpError(400, `Minimum deposit is ₹${upi.minDeposit}`);
   if (amount > MAX_AMOUNT) throw new HttpError(400, 'That amount is too large. Please contact support.');
-  const payer = payerOf(ctx.body.payer);
-  const utr = String(ctx.body.utr ?? '').trim();
-  if (!/^\d{12}$/.test(utr)) throw new HttpError(400, 'Enter the 12-digit UTR / reference number from your UPI app');
-  if (db.prepare('SELECT 1 FROM upi_payments WHERE utr = ?').get(utr)) {
+  // New builds send only the amount: the admin matches the payment in their bank by name, number
+  // and amount. Older builds still send a UTR and a payer; both are kept so the feed can match them.
+  const typedUtr = String(ctx.body.utr ?? '').trim();
+  if (typedUtr && !/^\d{12}$/.test(typedUtr)) throw new HttpError(400, 'Enter the 12-digit UTR / reference number from your UPI app');
+  if (typedUtr && db.prepare('SELECT 1 FROM upi_payments WHERE utr = ?').get(typedUtr)) {
     throw new HttpError(409, 'This UTR has already been submitted. Contact support if you paid twice.');
   }
+  const utr = typedUtr || '-';
+  const typedPayer = String(ctx.body.payer ?? '').trim();
+  const payer = typedPayer ? payerOf(typedPayer) : null;
   const row = db.prepare('INSERT INTO upi_payments (user_id, amount, utr, payer) VALUES (?, ?, ?, ?) RETURNING id')
     .get(user.id, amount, utr, payer) as { id: number };
-  return { id: row.id, amount, payer, status: 'pending' };
+  return { id: row.id, amount, utr, payer, status: 'pending' };
 });
 
 route('GET', '/api/payments/mine', (ctx) => {
   const user = sessionUser(ctx);
   return {
-    deposits: db.prepare('SELECT id, amount, utr, payer, status, remark, created_at AS date FROM upi_payments WHERE user_id = ? ORDER BY id DESC LIMIT 50').all(user.id),
+    deposits: db.prepare('SELECT id, amount, utr, payer, status, remark, created_at AS date FROM upi_payments WHERE user_id = ? ORDER BY id DESC LIMIT 500').all(user.id),
     // The full account number is only ever shown to the admin; the app sees the last 4 digits.
     withdrawals: db.prepare(`SELECT id, amount, method, upi, account_name AS accountName,
         CASE WHEN account_no IS NULL THEN NULL ELSE '••••' || substr(account_no, -4) END AS accountNo,

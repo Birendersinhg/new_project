@@ -306,33 +306,35 @@ check('old admin password no longer works', (await api('POST', '/api/admin/login
   await api('PUT', '/api/admin/settings', { pay_mobile: '', upi_id: 'shop@okhdfc' }, adm);
 
   const before = await bal();
-  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012' }, user);
-  check('the payer UPI ID / mobile is required', r.status === 400);
-  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012', payer: 'not an id!' }, user);
-  check('a bad payer is rejected', r.status === 400);
-  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '12345', payer: 'ravi@ybl' }, user);
-  check('UTR must be 12 digits', r.status === 400);
-  r = await api('POST', '/api/payments/upi', { amount: 49, utr: '123456789012', payer: 'ravi@ybl' }, user);
+  r = await api('POST', '/api/payments/upi', { amount: 49 }, user);
   check('deposit below the minimum rejected', r.status === 400);
-  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012', payer: 'ravi@ybl' }, user);
+  r = await api('POST', '/api/payments/upi', { amount: 500 }, user);
   const dep = r.data.id;
-  check('deposit claim saved as pending with the payer', r.status === 200 && r.data.status === 'pending' && r.data.payer === 'ravi@ybl');
-  check('a claim never credits the wallet by itself', (await bal()) === before);
+  check('PAY NOW files a fund request from the amount alone', r.status === 200 && r.data.status === 'pending' && r.data.amount === 500 && r.data.utr === '-');
+  check('a fund request never credits the wallet by itself', (await bal()) === before);
+  r = await api('POST', '/api/payments/upi', { amount: 500 }, user);
+  check('paying again files another fund request', r.status === 200 && r.data.id !== dep);
+  const dep2 = r.data.id;
+  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '12345', payer: 'ravi@ybl' }, user);
+  check('an older app claim still needs a 12-digit UTR', r.status === 400);
+  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012', payer: 'not an id!' }, user);
+  check('a bad payer is still rejected', r.status === 400);
+  r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012', payer: 'ravi@ybl' }, user);
+  check('an older app claim is still accepted', r.status === 200);
   r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012', payer: '9876543210' }, user);
   check('the same UTR cannot be claimed twice', r.status === 409);
 
   r = await api('GET', '/api/admin/payments?status=pending', undefined, adm);
-  check('admin sees the pending claim with user, UTR and payer', r.data.some((p: any) => p.id === dep && p.utr === '123456789012' && p.payer === 'ravi@ybl' && p.mobile === '9876543210'));
+  check('admin sees the customer, phone, amount, wallet and a dash for the reference',
+    r.data.some((p: any) => p.id === dep && p.utr === '-' && p.payer === null && p.name === 'Ravi' && p.mobile === '9876543210' && p.amount === 500 && typeof p.balance === 'number'));
   r = await api('POST', `/api/admin/payments/${dep}`, { action: 'approve' }, adm);
   check('admin approval credits the points', r.status === 200 && r.data.status === 'approved' && (await bal()) === before + 500);
   r = await api('POST', `/api/admin/payments/${dep}`, { action: 'approve' }, adm);
   check('the same claim cannot be approved twice', r.status === 409);
   check('wallet history shows the deposit', (await api('GET', `/api/admin/users/${uid}`, undefined, adm)).data.wallet.some((w: any) => w.remark.includes('UPI deposit') && w.amt === 500));
 
-  r = await api('POST', '/api/payments/upi', { amount: 300, utr: '999888777666', payer: '9876500011' }, user);
-  const dep2 = r.data.id;
-  r = await api('POST', `/api/admin/payments/${dep2}`, { action: 'reject', remark: 'UTR not found in bank statement' }, adm);
-  check('rejecting a claim credits nothing', r.status === 200 && r.data.status === 'rejected' && (await bal()) === before + 500);
+  r = await api('POST', `/api/admin/payments/${dep2}`, { action: 'reject', remark: 'Payment not found in bank statement' }, adm);
+  check('rejecting a request credits nothing', r.status === 200 && r.data.status === 'rejected' && (await bal()) === before + 500);
 
   // ---------- auto deposit feed ----------
   const autoBefore = await bal();

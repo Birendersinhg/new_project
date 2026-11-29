@@ -101,5 +101,8 @@
 .pay-qr-wrap img { width: 100%; max-width: 260px; height: auto; border-radius: 8px; background: #fff; }
 .pay-dl { justify-self: center; display: inline-flex; align-items: center; gap: 7px; padding: 11px 18px; border-radius: 12px; background: #eef3fb; color: #1565c0; font-weight: 700; font-size: 13px; }
 .pay-dl:disabled { opacity: .5; }
-.pay-sheet-form { display: grid; gap: 10px; margin-top: 4px; }
-.pay-sheet-form .field { margin-bottom: 0; }
+/* The QR page asks for nothing: this box just says what to pay. */
+.pay-qr-box { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #eee8e0; }
+.pay-qr-box svg { flex: none; color: #1565c0; }
+.pay-qr-box b { display: block; font-size: 13.5px; color: #1f2937; }
+.pay-qr-box span { font-size: 20px; font-weight: 800; color: #c62828; }

@@ -434,7 +434,7 @@ route('DELETE', '/api/admin/disawar', (ctx) => {
 });
 
 // ---------- UPI deposits and withdrawals ----------
-/** Every top-up claim, newest first. Only a pending one can be approved or rejected. */
+/** Every fund request, newest first. Only a pending one can be approved or rejected. */
 route('GET', '/api/admin/payments', (ctx) => {
   admin(ctx);
   const status = ctx.query.get('status');
@@ -446,8 +446,8 @@ route('GET', '/api/admin/payments', (ctx) => {
 });
 
 /**
- * Approve = the UTR was checked and the points are credited. Reject = nothing is credited.
- * This is the only place a UPI payment can turn into balance; the app cannot do it.
+ * Approve = the payment was found in the bank and the points are credited. Reject = nothing is
+ * credited. This is the only place a UPI payment can turn into balance; the app cannot do it.
  */
 route('POST', '/api/admin/payments/:id', (ctx) => {
   admin(ctx);
@@ -462,8 +462,8 @@ route('POST', '/api/admin/payments/:id', (ctx) => {
     if (row.status !== 'pending') throw new HttpError(409, 'This payment has already been reviewed');
     if (action === 'approve') {
       db.prepare("UPDATE upi_payments SET status = 'approved', remark = ?, reviewed_at = datetime('now', 'localtime') WHERE id = ?")
-        .run(remark ?? 'UTR verified', id);
-      const balance = changeBalance(row.user_id, row.amount, `UPI deposit #${id} (UTR ${row.utr})`);
+        .run(remark ?? 'Payment verified', id);
+      const balance = changeBalance(row.user_id, row.amount, `UPI deposit #${id}`);
       return { status: 'approved', balance };
     }
     db.prepare("UPDATE upi_payments SET status = 'rejected', remark = ?, reviewed_at = datetime('now', 'localtime') WHERE id = ?")

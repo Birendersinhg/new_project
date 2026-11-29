@@ -6,7 +6,7 @@ import { api, todayIso, useLoad, type AdminMarket, type AdminUser, type BidRepor
 const STATUS_CLASS: Record<string, string> = { pending: 'pending', approved: 'success', paid: 'success', rejected: 'danger' };
 const money = (n: number) => `₹${n}`;
 
-/** UPI top-ups: the customer says they paid; the admin checks the UTR and credits the wallet. */
+/** Fund requests: the customer was shown the QR or the UPI button; the admin checks the bank. */
 export function FundRequest() {
   const toast = useToast();
   const [status, setStatus] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
@@ -15,12 +15,12 @@ export function FundRequest() {
   const { data: rows, error, reload } = useLoad<AdminDeposit[]>(`/admin/payments${status === 'all' ? '' : `?status=${status}`}`);
 
   const all = rows ?? [];
-  const list = all.filter((r) => `${r.name} ${r.mobile} ${r.utr}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = all.filter((r) => `${r.name} ${r.mobile}`.toLowerCase().includes(q.trim().toLowerCase()));
   const total = (s: string) => all.filter((r) => r.status === s).reduce((t, r) => t + r.amount, 0);
 
   const review = async (row: AdminDeposit, action: 'approve' | 'reject') => {
     const what = action === 'approve' ? `Approve and credit ₹${row.amount} to ${row.name}` : `Reject ₹${row.amount} from ${row.name}`;
-    if (!confirm(`${what}?\nUTR: ${row.utr}`)) return;
+    if (!confirm(what)) return;
     setBusy(row.id);
     try {
       const r = await api<{ balance?: number }>('POST', `/admin/payments/${row.id}`, { action });
@@ -39,8 +39,9 @@ export function FundRequest() {
       <PageHeader title="Fund Request & Deposit Management" trail="Wallet Management" current="Fund Request" />
       <Card>
         <div className="card-sub" style={{ margin: '0 0 14px' }}>
-          These are UPI payments customers say they made. Open your bank / UPI app, match the UTR and amount, then approve.
-          Approving is the only thing that credits a wallet.
+          Every time a customer taps PAY NOW, their request lands here with their name, phone, amount and wallet balance.
+          Check your bank / UPI app for a payment of that amount from that customer, then approve. Approving is the only
+          thing that credits a wallet; rejecting credits nothing.
         </div>
         <div className="row">
           <Field label="Show" style={{ maxWidth: 200 }}>
@@ -59,7 +60,7 @@ export function FundRequest() {
         <div className="card-head" style={{ padding: '18px 20px 0' }}>
           <h5 className="card-title" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><FileText size={18} color="var(--primary)" /> Fund Request List</h5>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <div className="search" style={{ width: 320 }}><Search size={15} /><input className="input" placeholder="Search by Name, Phone, UTR..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
+            <div className="search" style={{ width: 320 }}><Search size={15} /><input className="input" placeholder="Search by Name, Phone..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
             <span className="pill primary">Approved ₹ {total('approved')}</span>
             <span className="pill" style={{ background: '#f1b44c' }}>Pending ₹ {total('pending')}</span>
           </div>
@@ -70,8 +71,7 @@ export function FundRequest() {
           { h: 'Phone Number', r: (r) => r.mobile },
           { h: 'Amount', r: (r) => <span className="amount-plus">{money(r.amount)}</span> },
           { h: 'Wallet', r: (r) => money(r.balance) },
-          { h: 'UTR / Reference', r: (r) => <b style={{ letterSpacing: .5 }}>{r.utr}</b> },
-          { h: 'Paid From', r: (r) => r.payer || <i style={{ color: 'var(--muted)', fontSize: '.82rem' }}>not given</i> },
+          { h: 'UTR / Reference', r: (r) => <b style={{ letterSpacing: .5 }}>{r.utr || '-'}</b> },
           { h: 'Date', r: (r) => r.date },
           { h: 'Status', r: (r) => <span className={'badge ' + (STATUS_CLASS[r.status] ?? '')}>{r.status}{r.remark ? <small style={{ display: 'block', opacity: .75, fontWeight: 500 }}>{r.remark}</small> : null}</span> },
           {

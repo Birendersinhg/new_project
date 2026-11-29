@@ -1,10 +1,10 @@
-// Add money: the amount, then a payment sheet on top of it.
+// Add money: the amount, then a full payment page.
 //
-// The sheet is the second step: it opens as soon as the customer taps PAY NOW. The admin picks
-// in Main Settings what it contains — only the QR code, or only a button that opens a UPI app.
-// A UPI payment can never be confirmed by a link, so the customer still sends the 12-digit UTR
-// and an admin checks it before the wallet is credited.
-import { useEffect, useState, type FormEvent } from 'react';
+// The page opens as soon as the customer taps PAY NOW. The admin picks in Main Settings what it
+// shows — only the QR code, or only a button that opens a UPI app. Neither can confirm a payment,
+// so opening the QR page or tapping the pay button files a fund request: the admin checks their
+// bank and approving it credits the wallet. No UTR or payer details are asked for.
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Download, IndianRupee, QrCode, ShieldCheck, X } from 'lucide-react';
 import { PageHeader } from './screens';
 import { useAppData } from './appdata';
@@ -19,18 +19,39 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
   const trust = settings.trust ?? { title: '', items: [] };
   const [amount, setAmount] = useState('');
   const [stage, setStage] = useState<'amount' | 'pay'>('amount');
-  const [utr, setUtr] = useState('');
-  const [payer, setPayer] = useState('');
   const [ref, setRef] = useState(paymentRef);
   const [qr, setQr] = useState('');
   const [error, setError] = useState('');
-  const [sent, setSent] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  // One fund request per payment page: opening it (QR) or tapping pay (UPI) files it once.
+  const asked = useRef(false);
 
   const amt = Math.round(Number(amount) || 0);
   const min = dbUpi.minDeposit || 1;
   const ready = amt >= min;
   const pay = { vpa: dbUpi.vpa, name: dbUpi.name, amount: amt, note: dbUpi.note, txnRef: ref };
+
+  // Sends the fund request the admin works from: who paid (name, phone from the login), how much,
+  // and their wallet balance. The reference stays '-' — the admin matches it in their own bank.
+  const fileRequest = async () => {
+    if (asked.current) return;
+    asked.current = true;
+    try {
+      await api('POST', '/payments/upi', { amount: amt });
+      setNotice(`Request sent. ₹${amt} will be added to your wallet once the admin checks the payment.`);
+    } catch (err) {
+      asked.current = false;
+      setError((err as Error).message);
+    }
+  };
+
+  // The UPI app can only be opened from a tap, so the request is filed first and the app follows.
+  const payWithUpi = async (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    await fileRequest();
+    window.location.href = href;
+  };
 
   // The QR carries the exact amount the customer typed, so it is built for each payment.
   useEffect(() => {
@@ -55,9 +76,18 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, dbUpi.type, ready, amt]);
 
+  // A QR payment has nothing to tap, so opening the QR page is the claim itself.
+  useEffect(() => {
+    if (stage !== 'pay' || dbUpi.type !== 'qr' || !ready) return;
+    void fileRequest();
+    // fileRequest files once per payment page; these are the values it depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, dbUpi.type, ready, amt]);
+
   const open = () => {
     setError('');
-    setSent('');
+    setNotice('');
+    asked.current = false;
     setRef(paymentRef());
     setStage('pay');
   };
@@ -68,25 +98,6 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
     a.href = qr;
     a.download = `UPI-QR-${amt}.png`;
     a.click();
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setSent('');
-    setBusy(true);
-    try {
-      await api('POST', '/payments/upi', { amount: amt, utr: utr.trim(), payer: payer.trim() });
-      setSent(`Submitted. We will credit ${amountText(amt)} after the admin verifies UTR ${utr.trim()}.`);
-      setUtr('');
-      setPayer('');
-      setAmount('');
-      setStage('amount');
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
   };
 
   return (
@@ -117,23 +128,22 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
                 min={min}
                 placeholder={`Enter Amount (min ₹${min})`}
                 value={amount}
-                onChange={(e) => { setError(''); setSent(''); setAmount(e.target.value); }}
+                onChange={(e) => { setError(''); setAmount(e.target.value); }}
               />
             </label>
             <div className="quick-row">
-              {QUICK.map((q) => <button key={q} type="button" onClick={() => { setError(''); setSent(''); setAmount(String(q)); }}>₹{q}</button>)}
+              {QUICK.map((q) => <button key={q} type="button" onClick={() => { setError(''); setAmount(String(q)); }}>₹{q}</button>)}
             </div>
 
             {amt > 0 && amt < min && <div className="pay-note warn">Minimum deposit is ₹{min}.</div>}
 
-            <button type="button" className="auth-btn pay-proceed" disabled={!ready} onClick={() => { setError(''); setSent(''); open(); }}>
+            <button type="button" className="auth-btn pay-proceed" disabled={!ready} onClick={open}>
               <ShieldCheck size={17} /> PAY NOW
             </button>
           </>
         )}
 
         {error && <div className="info-box bad">{error}</div>}
-        {sent && <div className="info-box ok">{sent}</div>}
       </div>
 
       {stage === 'pay' && (
@@ -172,36 +182,24 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
             ) : (
               <>
                 <h2>Pay with UPI</h2>
-                <a className="auth-btn pay-primary" href={upiLink(pay, 'any')}>PAY {amountText(amt)} WITH UPI</a>
-                <a className="pay-alt" href={upiLink({ vpa: dbUpi.vpa, name: dbUpi.name }, 'any')}>
+                <a className="auth-btn pay-primary" href={upiLink(pay, 'any')} onClick={payWithUpi}>PAY {amountText(amt)} WITH UPI</a>
+                <a className="pay-alt" href={upiLink({ vpa: dbUpi.vpa, name: dbUpi.name }, 'any')} onClick={payWithUpi}>
                   Amount not filled in the app? <b>Open without amount</b> and type it yourself
                 </a>
               </>
             )}
 
-            <form className="pay-sheet-form" onSubmit={submit}>
-              <label className="field">
-                <input
-                  placeholder="UPI ID or mobile number you paid from"
-                  value={payer}
-                  autoCapitalize="none"
-                  onChange={(e) => { setError(''); setPayer(e.target.value); }}
-                />
-              </label>
-              <label className="field">
-                <input
-                  inputMode="numeric"
-                  maxLength={12}
-                  placeholder="12-digit UTR / reference number"
-                  value={utr}
-                  onChange={(e) => { setError(''); setUtr(e.target.value.replace(/\D/g, '')); }}
-                />
-              </label>
-              <button className="auth-btn" disabled={busy || utr.length !== 12 || !payer.trim()}>
-                {busy ? 'SUBMITTING…' : 'I HAVE PAID — SUBMIT UTR'}
-              </button>
-            </form>
+            {dbUpi.type === 'qr' && (
+              <div className="pay-qr-box">
+                <QrCode size={20} />
+                <div>
+                  <b>Pay through QR code</b>
+                  <span>{amountText(amt)}</span>
+                </div>
+              </div>
+            )}
             {error && <div className="info-box bad">{error}</div>}
+            {notice && <div className="info-box ok">{notice}</div>}
           </div>
         </div>
       )}
