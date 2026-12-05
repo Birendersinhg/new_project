@@ -25,9 +25,7 @@ const DATE = '2026-11-19';
 clock.now = () => new Date(2026, 10, 19, 9, 0); // before every market opens, so every game and session can be played
 
 async function register(name: string, mobile: string) {
-  await api('POST', '/api/auth/otp', { name, mobile });
-  const ticket = (await api('POST', '/api/auth/verify', { mobile, otp: '123456' })).data.ticket;
-  return (await api('POST', '/api/auth/register', { ticket, password: 'pass1234' })).data.token as string;
+  return (await api('POST', '/api/auth/register', { name, mobile, password: 'pass1234' })).data.token as string;
 }
 const adm = (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).data.token;
 const user = await register('Ravi', '9876543210');

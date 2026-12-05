@@ -28,38 +28,20 @@ const at = (h: number, m = 0) => { clock.now = () => new Date(2026, 10, 19, h, m
 at(9, 0);
 
 // ---------- registration + login ----------
-let r = await api('POST', '/api/auth/otp', { name: 'Ravi', mobile: '9876543210' });
-check('OTP requested', r.status === 200 && r.data.demoOtp === '123456');
-r = await api('POST', '/api/auth/verify', { mobile: '9876543210', otp: '000000' });
-check('wrong OTP rejected', r.status === 400);
-r = await api('POST', '/api/auth/verify', { mobile: '9876543210', otp: '123456' });
-const ticket = r.data.ticket;
-check('OTP verified -> ticket', r.status === 200 && !!ticket);
-r = await api('POST', '/api/auth/register', { ticket, password: '123' });
+let r = await api('POST', '/api/auth/start', { name: 'Ravi', mobile: '9876543210' });
+check('name + mobile accepted, no OTP involved', r.status === 200 && r.data.demoOtp === undefined && r.data.ticket === undefined);
+check('the old OTP routes are gone', (await api('POST', '/api/auth/otp', { name: 'Ravi', mobile: '9876543210' })).status === 404 && (await api('POST', '/api/auth/verify', { mobile: '9876543210', otp: '123456' })).status === 404);
+check('short name rejected', (await api('POST', '/api/auth/start', { name: 'R', mobile: '9876543210' })).status === 400);
+check('bad mobile rejected', (await api('POST', '/api/auth/start', { name: 'Ravi', mobile: '12345' })).status === 400);
+r = await api('POST', '/api/auth/register', { name: 'Ravi', mobile: '9876543210', password: '123' });
 check('short password rejected', r.status === 400);
-r = await api('POST', '/api/auth/register', { ticket, password: 'pass1234' });
+r = await api('POST', '/api/auth/register', { name: 'Ravi', mobile: '9876543210', password: 'pass1234' });
 let user = r.data.token;
 check('registered and logged in', r.status === 200 && !!user);
-r = await api('POST', '/api/auth/register', { ticket, password: 'pass1234' });
-check('ticket cannot be reused', r.status === 400);
-r = await api('POST', '/api/auth/otp', { name: 'Ravi', mobile: '+91 98765 43210' });
+r = await api('POST', '/api/auth/register', { name: 'Ravi', mobile: '9876543210', password: 'pass1234' });
 check('same number cannot register twice', r.status === 409);
-r = await api('POST', '/api/auth/otp', { name: 'Asha', mobile: '9123456780' });
-const r2 = await api('POST', '/api/auth/otp', { name: 'Asha', mobile: '9123456780' });
-check('OTP resend blocked for 30 seconds', r.status === 200 && r2.status === 429);
-
-// Real-SMS mode: the code comes from the provider and is never sent back to the app.
-const { setOtpProvider } = await import('../src/otp.ts');
-setOtpProvider({ demo: false, send: async () => 'ref-42', verify: async (_m, code, ref) => ref === 'ref-42' && code === '4321' });
-r = await api('POST', '/api/auth/otp', { name: 'Kiran', mobile: '9988776655' });
-check('real mode: no OTP returned to the app', r.status === 200 && r.data.demoOtp === undefined);
-r = await api('POST', '/api/auth/verify', { mobile: '9988776655', otp: '123456' });
-check('real mode: test code 123456 rejected', r.status === 400);
-r = await api('POST', '/api/auth/verify', { mobile: '9988776655', otp: '4321' });
-check('real mode: provider-verified code accepted', r.status === 200 && !!r.data.ticket);
-setOtpProvider({ demo: false, send: async () => { throw new (await import('../src/otp.ts')).OtpError(502, 'Could not reach the SMS service. Please try again.'); }, verify: async () => false });
-r = await api('POST', '/api/auth/otp', { name: 'Neha', mobile: '9876500000' });
-check('SMS service down -> clear error', r.status === 502 && r.data.error.includes('SMS service'));
+r = await api('POST', '/api/auth/start', { name: 'Ravi', mobile: '+91 98765 43210' });
+check('an existing number is told to login', r.status === 409);
 r = await api('GET', '/api/me', undefined, user);
 check('welcome bonus 5 credited', r.data.balance === 5 && r.data.name === 'Ravi');
 r = await api('POST', '/api/auth/login', { mobile: '9876543210', password: 'nope' });

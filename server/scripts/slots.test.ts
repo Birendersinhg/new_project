@@ -24,9 +24,7 @@ const DATE = '2026-11-19';
 at(9, 0);
 
 const adm = (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).data.token;
-await api('POST', '/api/auth/otp', { name: 'Ravi', mobile: '9876543210' });
-const ticket = (await api('POST', '/api/auth/verify', { mobile: '9876543210', otp: '123456' })).data.ticket;
-const user = (await api('POST', '/api/auth/register', { ticket, password: 'pass1234' })).data.token;
+const user = (await api('POST', '/api/auth/register', { name: 'Ravi', mobile: '9876543210', password: 'pass1234' })).data.token;
 const uid = (await api('GET', '/api/admin/users', undefined, adm)).data.find((u: any) => u.mobile === '9876543210').id;
 await api('POST', `/api/admin/users/${uid}/wallet`, { amount: 5000, op: 'add' }, adm);
 const balance = async () => (await api('GET', '/api/me', undefined, user)).data.balance as number;

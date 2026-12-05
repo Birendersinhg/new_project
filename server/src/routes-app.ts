@@ -4,27 +4,10 @@ import { checkPassword, hashPassword, newToken } from './auth.ts';
 import { changeBalance, db, getSetting, tx } from './db.ts';
 import { OPEN_ONLY, SLOT_GAMES, canonicalNumber, gameKind, getRates, getSlotRates, slotMinutes, slotsOf, type SlotKind } from './game.ts';
 import { HttpError, int, mobileOf, requireAuth, route, str } from './http.ts';
-import { DEMO_OTP, OtpError, otpProvider } from './otp.ts';
 import { clock, isValidDate, isoDate, minutesOf, nowMinutes, to12h } from './time.ts';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 30;
-const OTP_VALID_MS = 10 * 60_000;
-const OTP_RESEND_MS = 30_000;
-const OTP_SENDS_PER_IP_HOUR = 10;
-
-// Protects the SMS credits: max 10 OTPs per hour from one IP address.
-const otpSends = new Map<string, number[]>();
-function guardOtpIp(ip: string) {
-  const recent = (otpSends.get(ip) ?? []).filter((t) => t > Date.now() - 3_600_000);
-  if (recent.length >= OTP_SENDS_PER_IP_HOUR) throw new HttpError(429, 'Too many OTP requests. Please try again later.');
-  otpSends.set(ip, [...recent, Date.now()]);
-}
-
-const otpFail = (err: unknown): never => {
-  if (err instanceof OtpError) throw new HttpError(err.status, err.message);
-  throw err;
-};
 
 const startSession = (kind: 'user' | 'admin', id: number) => {
   const token = newToken();
@@ -47,50 +30,28 @@ export function loginFailed(key: string) {
 }
 export const loginOk = (key: string) => failures.delete(key);
 
-// ---------- registration: name + mobile -> OTP -> password ----------
-// `otps.code` holds the provider's reference: the code itself in test mode, the verification id for real SMS.
-route('POST', '/api/auth/otp', async ({ body, req }) => {
+// ---------- registration: name + mobile -> password (no OTP) ----------
+const checkNewUser = (body: Record<string, unknown>) => {
   const name = str(body.name, 'Name', 60);
   if (name.length < 2) throw new HttpError(400, 'Please enter your name');
   const mobile = mobileOf(body.mobile);
   if (db.prepare('SELECT 1 FROM users WHERE mobile = ?').get(mobile)) throw new HttpError(409, 'This number is already registered. Please login.');
-  const last = db.prepare('SELECT expires_at FROM otps WHERE mobile = ?').get(mobile) as { expires_at: number } | undefined;
-  if (last && last.expires_at - OTP_VALID_MS > Date.now() - OTP_RESEND_MS) {
-    throw new HttpError(429, 'An OTP was just sent. Please wait 30 seconds before requesting again.');
-  }
-  if (!otpProvider.demo) guardOtpIp(req.socket.remoteAddress ?? '');
-  const ref = await otpProvider.send(mobile).catch(otpFail);
-  db.prepare('INSERT OR REPLACE INTO otps (mobile, name, code, ticket, attempts, expires_at) VALUES (?, ?, ?, NULL, 0, ?)')
-    .run(mobile, name, ref, Date.now() + OTP_VALID_MS);
-  return otpProvider.demo ? { ok: true, demoOtp: DEMO_OTP } : { ok: true };
-});
+  return { name, mobile };
+};
 
-route('POST', '/api/auth/verify', async ({ body }) => {
-  const mobile = mobileOf(body.mobile);
-  const otp = db.prepare('SELECT code, attempts, expires_at FROM otps WHERE mobile = ?').get(mobile) as { code: string; attempts: number; expires_at: number } | undefined;
-  if (!otp || otp.expires_at < Date.now()) throw new HttpError(400, 'OTP expired. Please request a new one.');
-  if (otp.attempts >= 5) throw new HttpError(429, 'Too many wrong attempts. Please request a new OTP.');
-  const entered = String(body.otp ?? '');
-  if (!/^\d{4,8}$/.test(entered) || !(await otpProvider.verify(mobile, entered, otp.code).catch(otpFail))) {
-    db.prepare('UPDATE otps SET attempts = attempts + 1 WHERE mobile = ?').run(mobile);
-    throw new HttpError(400, 'Wrong OTP. Please try again.');
-  }
-  const ticket = newToken();
-  db.prepare('UPDATE otps SET ticket = ? WHERE mobile = ?').run(ticket, mobile);
-  return { ticket };
+// Step 1: lets the app check the name and number before it shows the password page.
+route('POST', '/api/auth/start', ({ body }) => {
+  checkNewUser(body);
+  return { ok: true };
 });
 
 route('POST', '/api/auth/register', ({ body }) => {
-  const ticket = str(body.ticket, 'Ticket', 100);
+  const { name, mobile } = checkNewUser(body);
   const password = str(body.password, 'Password', 100);
   if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
   return tx(() => {
-    const otp = db.prepare('SELECT mobile, name, expires_at FROM otps WHERE ticket = ?').get(ticket) as { mobile: string; name: string; expires_at: number } | undefined;
-    if (!otp || otp.expires_at < Date.now()) throw new HttpError(400, 'Verification expired. Please register again.');
-    if (db.prepare('SELECT 1 FROM users WHERE mobile = ?').get(otp.mobile)) throw new HttpError(409, 'This number is already registered. Please login.');
     const { id } = db.prepare('INSERT INTO users (name, mobile, pass_hash) VALUES (?, ?, ?) RETURNING id')
-      .get(otp.name, otp.mobile, hashPassword(password)) as { id: number };
-    db.prepare('DELETE FROM otps WHERE mobile = ?').run(otp.mobile);
+      .get(name, mobile, hashPassword(password)) as { id: number };
     const bonus = Number(getSetting('welcome_bonus')) || 0;
     if (bonus > 0) changeBalance(id, bonus, 'Welcome bonus');
     return { token: startSession('user', id) };

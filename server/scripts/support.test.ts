@@ -19,9 +19,7 @@ async function api(method: string, path: string, body?: unknown, token?: string)
   return { status: res.status, data: await res.json() as any };
 }
 async function register(name: string, mobile: string) {
-  await api('POST', '/api/auth/otp', { name, mobile });
-  const ticket = (await api('POST', '/api/auth/verify', { mobile, otp: '123456' })).data.ticket;
-  return (await api('POST', '/api/auth/register', { ticket, password: 'pass1234' })).data.token as string;
+  return (await api('POST', '/api/auth/register', { name, mobile, password: 'pass1234' })).data.token as string;
 }
 
 const adm = (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).data.token;
