@@ -279,6 +279,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   theme_end: '#272485',
   theme_accent: '#2f2b9a',
   theme_bg: '#eeeef6',
+  theme_chart: '#3a35b1',
   // Maintenance notice: when on, the app shows this message instead of its screens.
   maintenance_on: '0',
   maintenance_msg: 'Our app is under maintenance. We will be back very soon.',

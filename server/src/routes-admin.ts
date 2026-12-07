@@ -219,7 +219,7 @@ route('GET', '/api/admin/bids', (ctx) => {
 });
 
 // ---------- settings ----------
-const EDITABLE = ['maintenance_on', 'maintenance_msg', 'app_name', 'theme_start', 'theme_end', 'theme_accent', 'theme_bg', 'ticker', 'contact_phone', 'whatsapp', 'min_bid', 'max_bid', 'welcome_bonus', 'how_to_play', 'notice_board', 'text_home', 'text_rates', 'text_timetable', 'text_support', 'text_game', 'app_mode', 'quiz_timer',
+const EDITABLE = ['maintenance_on', 'maintenance_msg', 'app_name', 'theme_start', 'theme_end', 'theme_accent', 'theme_bg', 'theme_chart', 'ticker', 'contact_phone', 'whatsapp', 'min_bid', 'max_bid', 'welcome_bonus', 'how_to_play', 'notice_board', 'text_home', 'text_rates', 'text_timetable', 'text_support', 'text_game', 'app_mode', 'quiz_timer',
   'pay_mobile', 'upi_id', 'upi_name', 'upi_note', 'upi_enabled', 'auto_credit', 'payment_type', 'min_deposit', 'min_withdraw', 'trust_title', 'trust_note'] as const;
 const LONG_TEXT = ['how_to_play', 'notice_board', 'text_home', 'text_rates', 'text_timetable', 'text_support', 'text_game', 'trust_note'];
 const MAX_SLIDERS = 10;

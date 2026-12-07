@@ -145,13 +145,14 @@ function Maintenance() {
   );
 }
 
-const THEME_FIELDS: [key: 'theme_start' | 'theme_end' | 'theme_accent' | 'theme_bg', label: string, hint: string][] = [
+const THEME_FIELDS: [key: 'theme_start' | 'theme_end' | 'theme_accent' | 'theme_bg' | 'theme_chart', label: string, hint: string][] = [
   ['theme_start', 'Primary Color (Start)', 'Headers, popups and buttons start with this colour.'],
   ['theme_end', 'Primary Color (End)', 'Where the header and button gradients end; also used for highlighted text.'],
   ['theme_accent', 'Button / Accent', 'Selected tabs, switches, borders and small highlights.'],
   ['theme_bg', 'Front Background', 'Page background of the app.'],
+  ['theme_chart', 'Chart Button', 'The round Chart button and its label on every market card.'],
 ];
-const THEME_DEFAULTS = { theme_start: '#3a35b1', theme_end: '#272485', theme_accent: '#2f2b9a', theme_bg: '#eeeef6' };
+const THEME_DEFAULTS = { theme_start: '#3a35b1', theme_end: '#272485', theme_accent: '#2f2b9a', theme_bg: '#eeeef6', theme_chart: '#3a35b1' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Colour pickers for the app's look. A colour change shows in the app within about 30 seconds. */
@@ -159,7 +160,7 @@ function ThemeColors() {
   const settings = useSettingsForm();
   const keys = THEME_FIELDS.map(([k]) => k);
   const bad = keys.some((k) => !HEX.test(settings.value(k)));
-  const [start, end, accent, bg] = keys.map((k) => settings.value(k));
+  const [start, end, accent, bg, chart] = keys.map((k) => settings.value(k));
   return (
     <Card>
       <h5 className="card-title">Front-End Theme Colors</h5>
@@ -183,6 +184,7 @@ function ThemeColors() {
         <div className="tp-row">
           <span className="tp-btn" style={{ background: accent }}>Button</span>
           <span className="tp-btn" style={{ background: `linear-gradient(135deg, ${start}, ${end})` }}>Play</span>
+          <span className="tp-btn" style={{ background: chart }}>Chart</span>
           <span style={{ color: end, fontWeight: 700 }}>Highlighted text</span>
         </div>
       </div>

@@ -184,7 +184,7 @@ export default function App() {
   }, []);
 
   // The colours the admin picked.
-  useEffect(() => { if (settings?.theme) setTheme(settings.theme); }, [settings?.theme.start, settings?.theme.end, settings?.theme.accent, settings?.theme.bg]);
+  useEffect(() => { if (settings?.theme) setTheme(settings.theme); }, [settings?.theme.start, settings?.theme.end, settings?.theme.accent, settings?.theme.bg, settings?.theme.chart]);
 
   // The browser tab title and the login screen use the name the admin set.
   useEffect(() => {

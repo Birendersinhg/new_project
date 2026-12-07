@@ -118,7 +118,7 @@ route('GET', '/api/markets', () => {
 route('GET', '/api/settings', () => ({
   appName: getSetting('app_name') || 'Bharat Official',
   maintenance: { on: getSetting('maintenance_on') === '1', message: getSetting('maintenance_msg') },
-  theme: { start: getSetting('theme_start'), end: getSetting('theme_end'), accent: getSetting('theme_accent'), bg: getSetting('theme_bg') },
+  theme: { start: getSetting('theme_start'), end: getSetting('theme_end'), accent: getSetting('theme_accent'), bg: getSetting('theme_bg'), chart: getSetting('theme_chart') },
   ticker: getSetting('ticker'),
   phone: getSetting('contact_phone'),
   whatsapp: getSetting('whatsapp'),

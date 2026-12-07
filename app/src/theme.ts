@@ -1,7 +1,7 @@
 // The app's brand colours, set by the admin. They are kept on the device so the login screen and the first paint already use them.
-export interface Theme { start: string; end: string; accent: string; bg: string }
+export interface Theme { start: string; end: string; accent: string; bg: string; chart?: string }
 
-export const DEFAULT_THEME: Theme = { start: '#3a35b1', end: '#272485', accent: '#2f2b9a', bg: '#eeeef6' };
+export const DEFAULT_THEME: Theme = { start: '#3a35b1', end: '#272485', accent: '#2f2b9a', bg: '#eeeef6', chart: '#3a35b1' };
 const STORE_KEY = 'kalyan_theme';
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -16,6 +16,8 @@ export function applyTheme(theme: Partial<Theme> | null | undefined) {
   style.setProperty('--primary-end', t.end);
   style.setProperty('--accent', t.accent);
   style.setProperty('--bg', t.bg);
+  // Older saved themes have no chart colour: the Chart buttons then follow the primary colour.
+  if (t.chart && HEX.test(t.chart)) style.setProperty('--chart', t.chart); else style.removeProperty('--chart');
 }
 
 /** Applies a theme from the server and remembers it for the next start. */

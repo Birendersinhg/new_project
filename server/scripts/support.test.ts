@@ -61,6 +61,10 @@ r = await api('PUT', '/api/admin/settings', { theme_start: '#0a8f4e', theme_end:
 theme = (await api('GET', '/api/settings')).data.theme;
 check('admin changes the theme colours', r.status === 200 && theme.start === '#0a8f4e' && theme.end === '#06683a' && theme.accent === '#12b886' && theme.bg === '#eef7f1');
 check('admin settings return the saved colours', (await api('GET', '/api/admin/settings', undefined, adm)).data.theme_start === '#0a8f4e');
+r = await api('PUT', '/api/admin/settings', { theme_chart: '#ff8800' }, adm);
+check('admin changes the Chart button colour on its own', r.status === 200 && (await api('GET', '/api/settings')).data.theme.chart === '#ff8800' && (await api('GET', '/api/settings')).data.theme.start === '#0a8f4e');
+check('the Chart colour must be hex', (await api('PUT', '/api/admin/settings', { theme_chart: 'blue' }, adm)).status === 400);
+await api('PUT', '/api/admin/settings', { theme_chart: '#3a35b1' }, adm);
 check('a colour that is not hex is rejected', (await api('PUT', '/api/admin/settings', { theme_start: 'red' }, adm)).status === 400);
 check('a short hex colour is rejected', (await api('PUT', '/api/admin/settings', { theme_end: '#fff' }, adm)).status === 400);
 check('a colour with script is rejected', (await api('PUT', '/api/admin/settings', { theme_bg: '#fff;}</style>' }, adm)).status === 400);
