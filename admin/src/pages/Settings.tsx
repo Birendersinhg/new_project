@@ -217,6 +217,7 @@ export function MainSettings() {
   return (
     <>
       <PageHeader title="Main Settings" trail="Settings" current="Main Settings" />
+      <AdminEmail />
       <AdminPassword />
       <Maintenance />
       <ThemeColors />
@@ -500,6 +501,34 @@ export function HowToPlay() {
         <button className="btn" style={{ marginTop: 14, padding: '10px 28px' }} onClick={() => settings.save(['how_to_play', 'notice_board'], 'Saved. The app shows it within 10 seconds.')}>Submit</button>
       </Card>
     </>
+  );
+}
+
+/** Lets the logged-in admin change the email they log in with. */
+function AdminEmail() {
+  const toast = useToast();
+  const { data, reload } = useLoad<{ email: string }>('/admin/me');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const submit = async () => {
+    try {
+      await api('POST', '/admin/email', { email, password });
+      toast('Admin email changed. Use it the next time you log in.');
+      setEmail('');
+      setPassword('');
+      reload();
+    } catch (err) {
+      toast((err as Error).message);
+    }
+  };
+  return (
+    <Card style={{ marginBottom: 24, maxWidth: 520 }}>
+      <h5 className="card-title">Change Admin Email</h5>
+      <div className="card-sub">Current login email: <b>{data?.email ?? '...'}</b></div>
+      <Field label="New Email" style={{ marginBottom: 12 }}><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      <Field label="Your Password (to confirm)" style={{ marginBottom: 16 }}><input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      <button className="btn" disabled={!email.trim() || !password} onClick={submit}>Change Email</button>
+    </Card>
   );
 }
 

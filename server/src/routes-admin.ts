@@ -508,6 +508,24 @@ route('POST', '/api/admin/withdrawals/:id', (ctx) => {
   });
 });
 
+// ---------- admin's own login email ----------
+route('GET', '/api/admin/me', (ctx) => {
+  const id = admin(ctx);
+  return db.prepare('SELECT email FROM admins WHERE id = ?').get(id);
+});
+
+route('POST', '/api/admin/email', (ctx) => {
+  const id = admin(ctx);
+  const email = str(ctx.body.email, 'Email', 100).toLowerCase();
+  const password = str(ctx.body.password, 'Password', 100);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address');
+  const row = db.prepare('SELECT pass_hash FROM admins WHERE id = ?').get(id) as { pass_hash: string };
+  if (!checkPassword(password, row.pass_hash)) throw new HttpError(400, 'Password is wrong');
+  if (db.prepare('SELECT 1 FROM admins WHERE email = ? AND id != ?').get(email, id)) throw new HttpError(409, 'That email is already used by another admin');
+  db.prepare('UPDATE admins SET email = ? WHERE id = ?').run(email, id);
+  return { email };
+});
+
 // ---------- admin's own password ----------
 route('POST', '/api/admin/password', (ctx) => {
   const id = admin(ctx);

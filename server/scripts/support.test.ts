@@ -67,6 +67,16 @@ check('a colour with script is rejected', (await api('PUT', '/api/admin/settings
 check('rejected colours leave the saved theme alone', (await api('GET', '/api/settings')).data.theme.start === '#0a8f4e');
 await api('PUT', '/api/admin/settings', { theme_start: '#f20000', theme_end: '#c62828', theme_accent: '#d32f2f', theme_bg: '#f3f1f1' }, adm);
 
+// ---------- admin login email ----------
+check('admin sees their login email', (await api('GET', '/api/admin/me', undefined, adm)).data.email === 'admin@test.com');
+check('email change needs the right password', (await api('POST', '/api/admin/email', { email: 'boss@test.com', password: 'wrong' }, adm)).status === 400);
+check('bad email rejected', (await api('POST', '/api/admin/email', { email: 'nope', password: 'secret99' }, adm)).status === 400);
+r = await api('POST', '/api/admin/email', { email: ' Boss@Test.com ', password: 'secret99' }, adm);
+check('admin changes the login email', r.status === 200 && r.data.email === 'boss@test.com');
+check('the old email no longer logs in', (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).status === 401);
+check('the new email logs in with the same password', (await api('POST', '/api/admin/login', { email: 'boss@test.com', password: 'secret99' })).status === 200);
+await api('POST', '/api/admin/email', { email: 'admin@test.com', password: 'secret99' }, adm);
+
 // ---------- user side ----------
 check('chat needs login', (await api('GET', '/api/support/messages')).status === 401);
 check('chat starts empty', (await api('GET', '/api/support/messages', undefined, ravi)).data.length === 0);
