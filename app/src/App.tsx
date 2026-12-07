@@ -8,6 +8,7 @@ import { api, getToken, setToken, setUnauthorizedHandler, type Me, type PublicSe
 import { AppDataContext, useAppData, type AppData } from './appdata';
 import type { Go, LucideIcon, View } from './types';
 import Auth from './Auth';
+import { APP_NAME_KEY } from './splash';
 import Drawer from './Drawer';
 import {
   BidsScreen, FundsScreen, NotificationsScreen, PlaceholderScreen, SupportModal,
@@ -189,7 +190,7 @@ export default function App() {
   useEffect(() => {
     if (!settings?.appName) return;
     document.title = settings.appName;
-    try { localStorage.setItem('kalyan_app_name', settings.appName); } catch { /* not persisted */ }
+    try { localStorage.setItem(APP_NAME_KEY, settings.appName); } catch { /* not persisted */ }
   }, [settings?.appName]);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 // The app's brand colours, set by the admin. They are kept on the device so the login screen and the first paint already use them.
 export interface Theme { start: string; end: string; accent: string; bg: string }
 
-export const DEFAULT_THEME: Theme = { start: '#f20000', end: '#c62828', accent: '#d32f2f', bg: '#f3f1f1' };
+export const DEFAULT_THEME: Theme = { start: '#3a35b1', end: '#272485', accent: '#2f2b9a', bg: '#eeeef6' };
 const STORE_KEY = 'kalyan_theme';
 const HEX = /^#[0-9a-fA-F]{6}$/;
 

@@ -151,7 +151,7 @@ const THEME_FIELDS: [key: 'theme_start' | 'theme_end' | 'theme_accent' | 'theme_
   ['theme_accent', 'Button / Accent', 'Selected tabs, switches, borders and small highlights.'],
   ['theme_bg', 'Front Background', 'Page background of the app.'],
 ];
-const THEME_DEFAULTS = { theme_start: '#f20000', theme_end: '#c62828', theme_accent: '#d32f2f', theme_bg: '#f3f1f1' };
+const THEME_DEFAULTS = { theme_start: '#3a35b1', theme_end: '#272485', theme_accent: '#2f2b9a', theme_bg: '#eeeef6' };
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** Colour pickers for the app's look. A colour change shows in the app within about 30 seconds. */
@@ -173,7 +173,7 @@ function ThemeColors() {
                 <input type="color" className="color-pick" value={HEX.test(v) ? v : '#000000'} onChange={(e) => settings.set(key, e.target.value)} />
                 <input className="input" maxLength={7} spellCheck={false} value={v} onChange={(e) => settings.set(key, e.target.value)} />
               </div>
-              <div className="hint">{HEX.test(v) || !v ? hint : 'Use a colour like #f20000'}</div>
+              <div className="hint">{HEX.test(v) || !v ? hint : 'Use a colour like #3a35b1'}</div>
             </Field>
           );
         })}

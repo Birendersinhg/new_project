@@ -32,11 +32,11 @@ export function GameIcon({ kind }: { kind: IconKind }) {
     case 'cards3':
       return <svg {...common}><path d="M12 14l-4 22 10 2" /><path d="M36 14l4 22-10 2" /><rect x="15" y="8" width="18" height="29" rx="2.5" /><circle cx="24" cy="20" r="3" /><circle cx="21" cy="25" r="3" /><circle cx="27" cy="25" r="3" /><path d="M24 26v5" /></svg>;
     case 'chip':
-      return <svg {...common}><rect x="9" y="8" width="20" height="28" rx="2.5" /><path d="M19 17c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#fff" stroke="none" /><circle cx="32" cy="32" r="8" fill="#c62828" /><circle cx="32" cy="32" r="3.5" /></svg>;
+      return <svg {...common}><rect x="9" y="8" width="20" height="28" rx="2.5" /><path d="M19 17c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" fill="#fff" stroke="none" /><circle cx="32" cy="32" r="8" fill="#272485" /><circle cx="32" cy="32" r="3.5" /></svg>;
     case 'fan':
       return <svg {...common}><rect x="8" y="16" width="13" height="19" rx="2" transform="rotate(-20 14 25)" /><rect x="17.5" y="13" width="13" height="19" rx="2" /><rect x="27" y="16" width="13" height="19" rx="2" transform="rotate(20 33 25)" /><path d="M10 9l1 2M38 9l-1 2M24 6v2M14 42l2-1M34 42l-2-1" /></svg>;
     case 'spread':
-      return <svg {...common}><rect x="9" y="12" width="16" height="23" rx="2" transform="rotate(-18 17 23)" /><rect x="18" y="11" width="16" height="23" rx="2" fill="#c62828" /><path d="M30 40c4 0 8-3 8-8v-9l-3-2-1 8" /></svg>;
+      return <svg {...common}><rect x="9" y="12" width="16" height="23" rx="2" transform="rotate(-18 17 23)" /><rect x="18" y="11" width="16" height="23" rx="2" fill="#272485" /><path d="M30 40c4 0 8-3 8-8v-9l-3-2-1 8" /></svg>;
     case 'ring':
       return <svg {...common}><circle cx="24" cy="24" r="16" /><circle cx="24" cy="24" r="10.5" /><path d="M15 15l4 4M33 15l-4 4M33 33l-4-4" /></svg>;
   }

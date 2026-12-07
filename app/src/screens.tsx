@@ -80,7 +80,7 @@ export function FundsScreen({ onBack, onOpen }: ScreenNavProps) {
       <PageHeader title="WALLET" subtitle="Manage Your Funds" onBack={onBack} right={<Wallet size={24} />} />
       <div className="hub">
         <HubItem icon={Wallet} title="Add Fund" desc="Instantly top up your wallet" from="#43a047" to="#2e7d32" tint="#e8f5e9" onClick={() => onOpen('addmoney')} />
-        <HubItem icon={Banknote} title="Withdraw Fund" desc="Transfer your winnings" from="#ef5350" to="#c62828" tint="#fdecea" onClick={() => onOpen('withdraw')} />
+        <HubItem icon={Banknote} title="Withdraw Fund" desc="Transfer your winnings" from="#5a55d6" to="#272485" tint="#e8e8f8" onClick={() => onOpen('withdraw')} />
         <HubItem icon={CreditCard} title="Bank Detail" desc="Manage your bank/upi account" from="#2f8be6" to="#1565c0" tint="#e8f1fc" onClick={() => onOpen('Bank Detail')} />
         <HubItem icon={Receipt} title="Add Fund History" desc="All your wallet top-ups" from="#1e63c4" to="#0d47a1" tint="#e8f1fc" onClick={() => onOpen('Add Fund History')} />
         <HubItem icon={History} title="Withdraw Fund History" desc="View record of withdrawals" from="#ffa726" to="#ef6c00" tint="#fff3e0" onClick={() => onOpen('Withdraw Fund History')} />

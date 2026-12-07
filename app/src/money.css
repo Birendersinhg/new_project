@@ -105,4 +105,4 @@
 .pay-qr-box { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #eee8e0; }
 .pay-qr-box svg { flex: none; color: #1565c0; }
 .pay-qr-box b { display: block; font-size: 13.5px; color: #1f2937; }
-.pay-qr-box span { font-size: 20px; font-weight: 800; color: #c62828; }
+.pay-qr-box span { font-size: 20px; font-weight: 800; color: var(--accent); }

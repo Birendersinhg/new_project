@@ -55,7 +55,7 @@ function AppName() {
       <h5 className="card-title">App Name</h5>
       <div className="card-sub">The name at the top of the app's home screen and on the login screen. Up to 30 characters.</div>
       <Field label="App Name">
-        <input className="input" style={{ maxWidth: 320 }} maxLength={30} placeholder="e.g. Kalyan" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input" style={{ maxWidth: 320 }} maxLength={30} placeholder="e.g. Bharat Official" value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <div className="hint">{name.length}/30</div>
       <button className="btn" style={{ marginTop: 14 }} onClick={save} disabled={!name.trim()}>Save App Name</button>

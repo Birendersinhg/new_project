@@ -4,7 +4,7 @@
   position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   aspect-ratio: 1.15; border-radius: 26px; color: #fff;
   background: linear-gradient(150deg, var(--primary-start) 0%, var(--primary-end) 55%, color-mix(in srgb, var(--primary-end) 70%, #000) 100%);
-  box-shadow: 0 10px 22px rgba(200,0,0,.28);
+  box-shadow: 0 10px 22px rgba(47,43,154,.28);
 }
 .game-tile::before, .game-tile::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); }
 .game-tile::before { width: 90px; height: 90px; top: -30px; right: -30px; }

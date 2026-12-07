@@ -1,9 +1,9 @@
 :root {
-  --bg: #f3f1f1;
+  --bg: #eeeef6;
   /* Brand colours; the admin can change these (Settings -> Main Settings -> Front-End Theme Colors). */
-  --primary-start: #f20000;
-  --primary-end: #c62828;
-  --accent: #d32f2f;
+  --primary-start: #3a35b1;
+  --primary-end: #272485;
+  --accent: #2f2b9a;
   --red: var(--accent);
   --red-bright: var(--primary-start);
   --tint: color-mix(in srgb, var(--primary-end) 12%, #fff);
@@ -89,5 +89,11 @@ button { font-family: inherit; border: 0; cursor: pointer; background: none; col
 .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; font-size: 13px; font-weight: 500; }
 .nav-item.active {
   flex: 0 0 auto; margin-top: -30px; padding: 14px 22px; border-radius: 22px; background: var(--red); color: #fff;
-  font-weight: 700; text-transform: uppercase; box-shadow: 0 6px 14px rgba(211,47,47,.35);
+  font-weight: 700; text-transform: uppercase; box-shadow: 0 6px 14px rgba(47,43,154,.35);
 }
+
+/* First screen: just the app name, centred on white. */
+.splash { position: fixed; inset: 0; background: #fff; display: grid; place-items: center; z-index: 9999; }
+.splash-logo { font-size: clamp(34px, 11vw, 52px); font-weight: 800; letter-spacing: -.5px; color: #ff5200; font-family: Poppins, 'Segoe UI', system-ui, sans-serif; animation: splash-in .6s ease both; }
+.splash-logo .g { color: #1a8c0a; }
+@keyframes splash-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }

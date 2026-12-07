@@ -33,13 +33,13 @@ check('admin changes the WhatsApp number', r.status === 200 && (await api('GET',
 await api('PUT', '/api/admin/settings', { whatsapp: '9928821585' }, adm);
 
 // ---------- app name ----------
-check('app name defaults to Kalyan', (await api('GET', '/api/settings')).data.appName === 'Kalyan');
+check('app name defaults to Bharat Official', (await api('GET', '/api/settings')).data.appName === 'Bharat Official');
 r = await api('PUT', '/api/admin/settings', { app_name: '  Royal Play ' }, adm);
 check('admin renames the app', r.status === 200 && (await api('GET', '/api/settings')).data.appName === 'Royal Play');
 check('empty app name rejected', (await api('PUT', '/api/admin/settings', { app_name: '   ' }, adm)).status === 400);
 check('too long app name rejected', (await api('PUT', '/api/admin/settings', { app_name: 'x'.repeat(31) }, adm)).status === 400);
 check('a rejected name leaves the old one', (await api('GET', '/api/settings')).data.appName === 'Royal Play');
-await api('PUT', '/api/admin/settings', { app_name: 'Kalyan' }, adm);
+await api('PUT', '/api/admin/settings', { app_name: 'Bharat Official' }, adm);
 
 // ---------- maintenance notice ----------
 let maint = (await api('GET', '/api/settings')).data.maintenance;
@@ -56,7 +56,7 @@ await api('PUT', '/api/admin/settings', { maintenance_msg: 'Our app is under mai
 
 // ---------- theme colours ----------
 let theme = (await api('GET', '/api/settings')).data.theme;
-check('theme defaults to the original red', theme.start === '#f20000' && theme.end === '#c62828' && theme.accent === '#d32f2f' && theme.bg === '#f3f1f1', JSON.stringify(theme));
+check('theme defaults to the blue', theme.start === '#3a35b1' && theme.end === '#272485' && theme.accent === '#2f2b9a' && theme.bg === '#eeeef6', JSON.stringify(theme));
 r = await api('PUT', '/api/admin/settings', { theme_start: '#0a8f4e', theme_end: '#06683a', theme_accent: '#12b886', theme_bg: '#eef7f1' }, adm);
 theme = (await api('GET', '/api/settings')).data.theme;
 check('admin changes the theme colours', r.status === 200 && theme.start === '#0a8f4e' && theme.end === '#06683a' && theme.accent === '#12b886' && theme.bg === '#eef7f1');
@@ -65,7 +65,7 @@ check('a colour that is not hex is rejected', (await api('PUT', '/api/admin/sett
 check('a short hex colour is rejected', (await api('PUT', '/api/admin/settings', { theme_end: '#fff' }, adm)).status === 400);
 check('a colour with script is rejected', (await api('PUT', '/api/admin/settings', { theme_bg: '#fff;}</style>' }, adm)).status === 400);
 check('rejected colours leave the saved theme alone', (await api('GET', '/api/settings')).data.theme.start === '#0a8f4e');
-await api('PUT', '/api/admin/settings', { theme_start: '#f20000', theme_end: '#c62828', theme_accent: '#d32f2f', theme_bg: '#f3f1f1' }, adm);
+await api('PUT', '/api/admin/settings', { theme_start: '#3a35b1', theme_end: '#272485', theme_accent: '#2f2b9a', theme_bg: '#eeeef6' }, adm);
 
 // ---------- admin login email ----------
 check('admin sees their login email', (await api('GET', '/api/admin/me', undefined, adm)).data.email === 'admin@test.com');

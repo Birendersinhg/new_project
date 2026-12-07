@@ -7,7 +7,7 @@ import { useT } from './i18n';
 
 const ITEMS: { id: string; label: string; icon: LucideIcon; bg: string; fg: string }[] = [
   { id: 'addmoney', label: 'Add Money', icon: CreditCard, bg: '#e6f4ea', fg: '#2e9e4f' },
-  { id: 'withdraw', label: 'Withdrawal', icon: Banknote, bg: '#f4e3e3', fg: '#d32f2f' },
+  { id: 'withdraw', label: 'Withdrawal', icon: Banknote, bg: '#e6e6f6', fg: '#2f2b9a' },
   { id: 'bids', label: 'My Bids', icon: Dice5, bg: '#ece6f7', fg: '#7c4dff' },
   { id: 'passbook', label: 'Passbook', icon: BookOpen, bg: '#e3ebf6', fg: '#2f7de0' },
   { id: 'funds', label: 'Funds', icon: Wallet, bg: '#f8eedd', fg: '#f59a0c' },

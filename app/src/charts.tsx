@@ -42,7 +42,7 @@ const Status = ({ error }: { error: string }) => {
 
 // ---------- Game Chart hub ----------
 const HUB: { id: 'chartmarkets' | 'starlinechart' | 'disawarchart'; title: string; desc: string; icon: LucideIcon; from: string; to: string; tint: string }[] = [
-  { id: 'chartmarkets', title: 'Matka Chart', desc: 'Explore Jodi and Panel charts', icon: BarChart3, from: '#ef3b3b', to: '#c62828', tint: '#fdecec' },
+  { id: 'chartmarkets', title: 'Matka Chart', desc: 'Explore Jodi and Panel charts', icon: BarChart3, from: '#5a55d6', to: '#272485', tint: '#e8e8f8' },
   { id: 'starlinechart', title: 'Starline Chart', desc: 'Starline chart with date', icon: Sparkles, from: '#9c27b0', to: '#6a1b9a', tint: '#f3e5f5' },
   { id: 'disawarchart', title: 'Disawar Chart', desc: 'Disawar chart with date', icon: Trophy, from: '#ffa726', to: '#ef6c00', tint: '#fff3e0' },
 ];
