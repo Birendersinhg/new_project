@@ -49,12 +49,48 @@ export function DeclareResult() {
   const { data: results, error, reload } = useLoad<DeclaredResult[]>(`/admin/results?date=${filterDate}`);
 
   // Winners of one game and date (bids already settled as won).
-  const [winners, setWinners] = useState<{ name: string; date: string; rows: BidReportRow[] } | null>(null);
+  const [winners, setWinners] = useState<{ id: string; name: string; date: string; rows: BidReportRow[] } | null>(null);
+  const loadWinners = async (id: string, day: string, name: string) => {
+    const rows = await api<BidReportRow[]>('GET', `/admin/bids?date=${day}&marketId=${id}`);
+    setWinners({ id, name, date: day, rows: rows.filter((b) => b.status === 'won') });
+  };
   const showWinners = async (id: string, day: string, name: string) => {
     if (!id) return toast('Select a game');
     try {
-      const rows = await api<BidReportRow[]>('GET', `/admin/bids?date=${day}&marketId=${id}`);
-      setWinners({ name, date: day, rows: rows.filter((b) => b.status === 'won') });
+      await loadWinners(id, day, name);
+    } catch (err) {
+      toast((err as Error).message);
+    }
+  };
+
+  // Edit or delete one winning bid. The points change also shows in the user's own bid history.
+  const [editBid, setEditBid] = useState<BidReportRow | null>(null);
+  const [editPoints, setEditPoints] = useState('');
+  const [bidBusy, setBidBusy] = useState(false);
+
+  const saveBid = async () => {
+    if (!editBid || !winners) return;
+    const points = Number(editPoints);
+    if (!Number.isInteger(points) || points <= 0) return toast('Points must be a whole number above 0');
+    setBidBusy(true);
+    try {
+      await api('PUT', '/admin/bids', { id: editBid.id, points });
+      toast(`Points changed to ${points}. Win amount updated.`);
+      setEditBid(null);
+      await loadWinners(winners.id, winners.date, winners.name);
+    } catch (err) {
+      toast((err as Error).message);
+    }
+    setBidBusy(false);
+  };
+
+  const deleteBid = async (b: BidReportRow) => {
+    if (!winners) return;
+    if (!confirm(`Delete ${b.user}'s winning bid of ${b.points} points? The win amount paid on it will be taken back.`)) return;
+    try {
+      await api('DELETE', `/admin/bids?id=${b.id}`);
+      toast('Winner bid deleted');
+      await loadWinners(winners.id, winners.date, winners.name);
     } catch (err) {
       toast((err as Error).message);
     }
@@ -152,8 +188,38 @@ export function DeclareResult() {
             { h: 'Points', r: (b) => b.points },
             { h: 'Win Amount', r: (b) => <span className="amount-plus">₹{b.win}</span> },
             { h: 'Bid Time', r: (b) => fmtTime(b.time) },
+            {
+              h: 'Action', r: (b) => (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button className="btn xs" onClick={() => { setEditBid(b); setEditPoints(String(b.points)); }}>Edit</button>
+                  <button className="btn danger xs" onClick={() => deleteBid(b)}><Trash2 size={12} /> Delete</button>
+                </div>
+              ),
+            },
           ]} />
         </Card>
+      )}
+
+      {editBid && (
+        <Modal
+          title="Edit Winner Bid"
+          onClose={() => setEditBid(null)}
+          footer={<>
+            <button className="btn secondary" onClick={() => setEditBid(null)}>Cancel</button>
+            <button className="btn" disabled={bidBusy} onClick={saveBid}>{bidBusy ? 'Saving...' : 'Save Changes'}</button>
+          </>}>
+          <div className="card-sub" style={{ margin: '0 0 16px' }}>
+            {editBid.user} · {editBid.market} · {editBid.game}
+          </div>
+          <Field label="Bid Number" style={{ marginBottom: 14 }}>
+            <input className="input" value={editBid.number} readOnly />
+          </Field>
+          <Field label="Points" style={{ marginBottom: 14 }}>
+            <input className="input" inputMode="numeric" autoFocus value={editPoints}
+              onChange={(e) => setEditPoints(e.target.value.replace(/\D/g, ''))} />
+          </Field>
+          <div className="hint">The win amount is calculated again from the new points and the wallet is adjusted by the difference.</div>
+        </Modal>
       )}
 
       <Card>
