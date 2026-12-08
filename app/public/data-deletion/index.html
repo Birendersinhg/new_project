@@ -1,0 +1,78 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Request Account & Data Deletion - Bharat Official</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px 14px;background:#f7f9fc;color:#263244;font-family:Arial,sans-serif;line-height:1.65}
+.card{max-width:850px;margin:0 auto;background:#fff;padding:30px 32px;border:1px solid #edf0f4;border-radius:16px;box-shadow:0 3px 18px rgba(0,0,0,.05)}
+.brand{display:inline-block;background:#fde8e9;color:#bd3039;padding:5px 13px;border-radius:20px;font-size:13px;font-weight:600;margin-bottom:10px}
+h1{font-size:27px;color:#172033;margin:8px 0 18px}
+h2{font-size:20px;color:#172033;margin:27px 0 14px}
+p{margin:12px 0}
+label{display:block;font-weight:600;margin:16px 0 7px}
+input,textarea{width:100%;padding:13px;border:1px solid #d8dce2;border-radius:9px;font:inherit;font-size:15px}
+textarea{height:88px;resize:vertical}
+button{width:100%;border:0;border-radius:9px;background:#159fd0;color:white;font-size:16px;font-weight:bold;padding:14px;margin-top:22px;cursor:pointer}
+button:hover{background:#118ab7}
+li{margin:6px 0}
+a{color:#1596bd;overflow-wrap:anywhere}
+.note{font-size:13px;color:#687385}
+@media(max-width:600px){.card{padding:22px 18px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="brand">Bharat Official (com.smartbharatquiz.bharatofficial)</div>
+
+<h1>Request Account &amp; Data Deletion</h1>
+
+<p>You can request permanent deletion of your <strong>Bharat Official</strong> account and associated personal data using the form below.</p>
+
+<form id="deletionForm">
+<label for="account">Registered Email Address or Username *</label>
+<input id="account" type="text" required placeholder="Enter your registered email or username">
+
+<label for="reason">Reason for Deletion (Optional)</label>
+<textarea id="reason" placeholder="Optional feedback"></textarea>
+
+<button type="submit">Submit Data Deletion Request</button>
+</form>
+
+<p class="note">Submitting the form will open an email with your deletion request prepared. You must send that email to submit your request.</p>
+
+<h2>What Data Will Be Deleted?</h2>
+<ul>
+<li>Your Bharat Official user profile and associated account information</li>
+<li>Login credentials associated with your account</li>
+<li>Push notification device tokens (FCM tokens) linked to your account</li>
+<li>Saved account preferences and profile settings</li>
+</ul>
+
+<h2>Processing Time &amp; Retention</h2>
+<p>Verified deletion requests will be reviewed and processed within 7 business days. Certain records required by applicable law may be retained only as necessary for legal or security obligations.</p>
+
+<h2>Alternative Contact</h2>
+<p>You can also request account deletion directly by contacting our support team:</p>
+<ul>
+<li>Email: <a href="mailto:hero32487@gmail.com">hero32487@gmail.com</a></li>
+<li>Privacy Policy: <a href="/privacy-policy/">https://smartbharatquiz.com/privacy-policy/</a></li>
+</ul>
+</main>
+
+<script>
+document.getElementById("deletionForm").addEventListener("submit",function(e){
+e.preventDefault();
+const account=document.getElementById("account").value.trim();
+const reason=document.getElementById("reason").value.trim();
+const subject="Bharat Official - Account & Data Deletion Request";
+const body="Hello Bharat Official Support,\n\nI request permanent deletion of my Bharat Official account and associated personal data.\n\nRegistered email or username: "+account+"\nReason: "+(reason||"Not provided")+"\n\nThank you.";
+window.location.href="mailto:hero32487@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+});
+</script>
+</body>
+</html>
+
+
