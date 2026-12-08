@@ -37,6 +37,56 @@ function PanaPicker({ value, onPick }: { value: string; onPick: (p: string) => v
   );
 }
 
+/**
+ * Edit pop-up for one winning bid. The number and the points can both change; the win is settled again
+ * from the new number and points, and the app's bid history shows the new values.
+ */
+function EditBidModal({ bid, slot, onClose, onSaved }: {
+  bid: BidReportRow; slot: boolean; onClose: () => void; onSaved: () => void | Promise<void>;
+}) {
+  const toast = useToast();
+  const [number, setNumber] = useState(bid.number);
+  const [points, setPoints] = useState(String(bid.points));
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    if (!number) return toast('Enter a bid number');
+    const value = Number(points);
+    if (!Number.isInteger(value) || value <= 0) return toast('Points must be a whole number above 0');
+    setBusy(true);
+    try {
+      await api('PUT', slot ? '/admin/slot-bids' : '/admin/bids', { id: bid.id, number, points: value });
+      toast(`Bid changed to number ${number} and ${value} points.`);
+      onClose();
+      await onSaved();
+    } catch (err) {
+      toast((err as Error).message);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Modal
+      title="Edit Winner Bid"
+      onClose={onClose}
+      footer={<>
+        <button className="btn secondary" onClick={onClose}>Cancel</button>
+        <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving...' : 'Save Changes'}</button>
+      </>}>
+      <div className="card-sub" style={{ margin: '0 0 16px' }}>{bid.user} · {bid.market} · {bid.game}</div>
+      <Field label="Bid Number" style={{ marginBottom: 14 }}>
+        <input className="input" autoFocus maxLength={9} value={number}
+          onChange={(e) => setNumber(e.target.value.replace(/[^\d-]/g, ''))} />
+      </Field>
+      <Field label="Points" style={{ marginBottom: 14 }}>
+        <input className="input" inputMode="numeric" value={points}
+          onChange={(e) => setPoints(e.target.value.replace(/\D/g, ''))} />
+      </Field>
+      <div className="hint">The win amount is worked out again from the new number and points, and the wallet is adjusted by the difference.</div>
+    </Modal>
+  );
+}
+
 export function DeclareResult() {
   const toast = useToast();
   const { data: markets } = useLoad<AdminMarket[]>('/admin/markets');
@@ -63,26 +113,8 @@ export function DeclareResult() {
     }
   };
 
-  // Edit or delete one winning bid. The points change also shows in the user's own bid history.
+  // Edit or delete one winning bid. The number and points change also show in the user's own bid history.
   const [editBid, setEditBid] = useState<BidReportRow | null>(null);
-  const [editPoints, setEditPoints] = useState('');
-  const [bidBusy, setBidBusy] = useState(false);
-
-  const saveBid = async () => {
-    if (!editBid || !winners) return;
-    const points = Number(editPoints);
-    if (!Number.isInteger(points) || points <= 0) return toast('Points must be a whole number above 0');
-    setBidBusy(true);
-    try {
-      await api('PUT', '/admin/bids', { id: editBid.id, points });
-      toast(`Points changed to ${points}. Win amount updated.`);
-      setEditBid(null);
-      await loadWinners(winners.id, winners.date, winners.name);
-    } catch (err) {
-      toast((err as Error).message);
-    }
-    setBidBusy(false);
-  };
 
   const deleteBid = async (b: BidReportRow) => {
     if (!winners) return;
@@ -191,7 +223,7 @@ export function DeclareResult() {
             {
               h: 'Action', r: (b) => (
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button className="btn xs" onClick={() => { setEditBid(b); setEditPoints(String(b.points)); }}>Edit</button>
+                  <button className="btn xs" onClick={() => setEditBid(b)}>Edit</button>
                   <button className="btn danger xs" onClick={() => deleteBid(b)}><Trash2 size={12} /> Delete</button>
                 </div>
               ),
@@ -201,25 +233,8 @@ export function DeclareResult() {
       )}
 
       {editBid && (
-        <Modal
-          title="Edit Winner Bid"
-          onClose={() => setEditBid(null)}
-          footer={<>
-            <button className="btn secondary" onClick={() => setEditBid(null)}>Cancel</button>
-            <button className="btn" disabled={bidBusy} onClick={saveBid}>{bidBusy ? 'Saving...' : 'Save Changes'}</button>
-          </>}>
-          <div className="card-sub" style={{ margin: '0 0 16px' }}>
-            {editBid.user} · {editBid.market} · {editBid.game}
-          </div>
-          <Field label="Bid Number" style={{ marginBottom: 14 }}>
-            <input className="input" value={editBid.number} readOnly />
-          </Field>
-          <Field label="Points" style={{ marginBottom: 14 }}>
-            <input className="input" inputMode="numeric" autoFocus value={editPoints}
-              onChange={(e) => setEditPoints(e.target.value.replace(/\D/g, ''))} />
-          </Field>
-          <div className="hint">The win amount is calculated again from the new points and the wallet is adjusted by the difference.</div>
-        </Modal>
+        <EditBidModal bid={editBid} slot={false} onClose={() => setEditBid(null)}
+          onSaved={() => { if (winners) void loadWinners(winners.id, winners.date, winners.name); }} />
       )}
 
       <Card>
@@ -446,11 +461,28 @@ function SlotResults({ kind }: { kind: 'starline' | 'disawar' }) {
 
   // Winners of one time slot on the chosen date (bids already settled as won).
   const [winners, setWinners] = useState<{ slot: string; date: string; rows: BidReportRow[] } | null>(null);
+  const loadWinners = async (slot: string) => {
+    const rows = await api<BidReportRow[]>('GET', `/admin/slot-bids?date=${date}&kind=${isStarline ? 'starline' : 'jackpot'}&slot=${encodeURIComponent(slot)}`);
+    setWinners({ slot, date, rows: rows.filter((b) => b.status === 'won') });
+  };
   const showWinners = async (slot: string) => {
     try {
-      const rows = await api<BidReportRow[]>('GET', `/admin/slot-bids?date=${date}&kind=${isStarline ? 'starline' : 'jackpot'}&slot=${encodeURIComponent(slot)}`);
-      setWinners({ slot, date, rows: rows.filter((b) => b.status === 'won') });
+      await loadWinners(slot);
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      toast((err as Error).message);
+    }
+  };
+
+  // Edit or delete one winning slot bid, the same way as a market bid.
+  const [editBid, setEditBid] = useState<BidReportRow | null>(null);
+  const deleteBid = async (b: BidReportRow) => {
+    if (!winners) return;
+    if (!confirm(`Delete ${b.user}'s winning bid of ${b.points} points? The win amount paid on it will be taken back.`)) return;
+    try {
+      await api('DELETE', `/admin/slot-bids?id=${b.id}`);
+      toast('Winner bid deleted');
+      await loadWinners(winners.slot);
     } catch (err) {
       toast((err as Error).message);
     }
@@ -500,8 +532,20 @@ function SlotResults({ kind }: { kind: 'starline' | 'disawar' }) {
             { h: 'Points', r: (b) => b.points },
             { h: 'Win Amount', r: (b) => <span className="amount-plus">₹{b.win}</span> },
             { h: 'Bid Time', r: (b) => fmtTime(b.time) },
+            {
+              h: 'Action', r: (b) => (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button className="btn xs" onClick={() => setEditBid(b)}>Edit</button>
+                  <button className="btn danger xs" onClick={() => deleteBid(b)}><Trash2 size={12} /> Delete</button>
+                </div>
+              ),
+            },
           ]} />
         </Card>
+      )}
+      {editBid && (
+        <EditBidModal bid={editBid} slot onClose={() => setEditBid(null)}
+          onSaved={() => { if (winners) void loadWinners(winners.slot); }} />
       )}
       <Card>
         <div className="card-head">
