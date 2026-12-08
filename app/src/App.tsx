@@ -1,3 +1,4 @@
+import { App as CapacitorApp } from '@capacitor/app';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Menu, Bell, Wallet, PlayCircle, Phone, BarChart3, Play, X,
@@ -181,6 +182,25 @@ export default function App() {
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
+  useEffect(() => {
+    let disposed = false;
+    let listener: { remove: () => Promise<void> } | undefined;
+
+    CapacitorApp.addListener('backButton', () => {
+      window.history.back();
+    }).then((handle) => {
+      if (disposed) {
+        void handle.remove();
+      } else {
+        listener = handle;
+      }
+    });
+
+    return () => {
+      disposed = true;
+      if (listener) void listener.remove();
+    };
+  }, []);
 
   const signOut = useCallback(() => {
     stack.current = ['home'];
@@ -259,7 +279,7 @@ export default function App() {
     setMarket(m);
     go('games');
   };
-  const logout = () => { api('POST', '/auth/logout').catch(() => {}); signOut(); };
+  const logout = () => { api('POST', '/auth/logout').catch(() => { }); signOut(); };
 
   // Auto Active (set by the admin) decides which app the user sees after login; the server
   // also returns 'quiz' for this user alone when the admin marks the account inactive.
