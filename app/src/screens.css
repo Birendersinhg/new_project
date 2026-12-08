@@ -1,6 +1,7 @@
 /* ---------- Shared bits ---------- */
 .wallet { background: none; }
-.overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); }
+/* Overlays stop at the system bars, so the bars stay visible and are never dimmed. */
+.overlay { position: fixed; top: var(--sat); right: 0; bottom: var(--sab); left: 0; z-index: 50; background: rgba(0,0,0,.55); }
 .overlay.center { display: grid; place-items: center; padding: 20px; }
 
 /* Page header (sub screens) */
@@ -84,8 +85,14 @@
 .drawer-item.logout { background: #fbe6e6; color: #ef5350; }
 
 /* Auth */
-.phone.auth { background: linear-gradient(180deg, var(--primary-start) 0, var(--primary-end) 38%, var(--bg) 38%); }
-.auth-hero { padding: 54px 24px 40px; text-align: center; color: #fff; }
+/* The purple hero starts below the status bar, which keeps its own strip in the app background
+   so the time, battery and notification icons stay readable. */
+.phone.auth {
+  background:
+    linear-gradient(var(--bg), var(--bg)) top / 100% var(--sat) no-repeat,
+    linear-gradient(180deg, var(--primary-start) 0, var(--primary-end) 38%, var(--bg) 38%);
+}
+.auth-hero { padding: calc(54px + var(--sat)) 24px 40px; text-align: center; color: #fff; }
 .auth-hero h1 { font-size: 44px; font-weight: 700; letter-spacing: -1px; }
 .auth-hero p { opacity: .9; font-size: 15px; }
 .auth-card { margin: 0 16px 30px; padding: 26px 20px; background: #fff; border-radius: 26px; box-shadow: 0 14px 36px rgba(0,0,0,.14); }
@@ -162,7 +169,7 @@ a.call, a.number, a.modal-row { text-decoration: none; color: inherit; }
 .lang-row.on b { color: var(--primary-end); }
 
 /* The language list scrolls inside the popup when the screen is short */
-.lang-modal { display: flex; flex-direction: column; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); }
+.lang-modal { display: flex; flex-direction: column; max-height: calc(100vh - 40px - var(--sat) - var(--sab)); max-height: calc(100dvh - 40px - var(--sat) - var(--sab)); }
 .lang-modal .modal-head { flex-shrink: 0; }
 .lang-list { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; min-height: 0; }
 .lang-list .modal-row { padding: 15px 20px; }
@@ -171,9 +178,23 @@ a.call, a.number, a.modal-row { text-decoration: none; color: inherit; }
 .maint { text-align: center; padding: 30px; gap: 12px; }
 .maint p { color: #555; font-size: 16px; line-height: 1.5; max-width: 340px; }
 
-/* Stay inside the phone's visible area: status bar on top, navigation buttons at the bottom. */
-.page-header { padding-top: calc(22px + env(safe-area-inset-top, 0px)); }
-.header { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
-.nav { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-.phone { min-height: 100vh; min-height: 100dvh; }
-.list-end { height: calc(110px + env(safe-area-inset-bottom, 0px)); }
+/* Draw between the status bar and the navigation bar instead of underneath them.
+   --sat / --sab come from Capacitor's SystemBars plugin and are 0px when Capacitor has already
+   padded the WebView, so these rules never add the inset twice. Backgrounds intentionally still
+   reach the edges of the window: only the content is pushed inside the two bars. */
+.phone {
+  min-height: 100vh; min-height: 100dvh;
+  /* The bottom nav is fixed above the home indicator / nav buttons; this keeps the last row of
+     a scrolling screen clear of the system navigation bar too. */
+  padding-bottom: var(--sab);
+}
+.header { padding-top: calc(14px + var(--sat)); }
+/* The gradient stays, but the status bar strip is painted in the app background so the system
+   icons keep their contrast on every screen. */
+.page-header {
+  padding-top: calc(22px + var(--sat));
+  background:
+    linear-gradient(var(--bg), var(--bg)) top / 100% var(--sat) no-repeat,
+    linear-gradient(135deg, var(--primary-start), var(--primary-end));
+}
+.nav { padding-bottom: calc(12px + var(--sab)); }

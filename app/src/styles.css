@@ -11,6 +11,11 @@
   --green: #2e9e1f;
   --ink: #111;
   --card-border: #dcdcdc;
+  /* Android system bar insets, in the CSS pixels the rest of the app uses. Capacitor's
+     SystemBars plugin writes --safe-area-inset-* (0px when it pads the WebView natively), so a
+     screen is never padded twice; env() keeps the iOS / browser fallback. */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
