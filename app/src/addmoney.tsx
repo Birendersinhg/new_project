@@ -62,6 +62,37 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
     window.location.href = href;
   };
 
+  // The QR carries the exact amount the customer typed, so it is built for each payment.
+  useEffect(() => {
+    if (stage !== 'pay' || dbUpi.type !== 'qr' || !ready) { setQr(''); return; }
+    let alive = true;
+    (async () => {
+      try {
+        const mod = (await import('qrcode')) as unknown as {
+          toDataURL?: (text: string, opts?: unknown) => Promise<string>;
+          default?: { toDataURL: (text: string, opts?: unknown) => Promise<string> };
+        };
+        const toDataURL = mod.toDataURL ?? mod.default?.toDataURL;
+        if (!toDataURL) return;
+        const url = await toDataURL(upiLink(pay, 'any'), { width: 520, margin: 1 });
+        if (alive) setQr(url);
+      } catch {
+        if (alive) setQr('');
+      }
+    })();
+    return () => { alive = false; };
+    // pay changes on every render; the values below are what the QR actually depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, dbUpi.type, ready, amt]);
+
+  // A QR payment has nothing to tap, so opening the QR page is the claim itself.
+  useEffect(() => {
+    if (stage !== 'pay' || dbUpi.type !== 'qr' || !ready) return;
+    void fileRequest();
+    // fileRequest files once per payment page; these are the values it depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, dbUpi.type, ready, amt]);
+
   const open = () => {
     setError('');
     setNotice('');
