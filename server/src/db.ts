@@ -169,6 +169,8 @@ db.exec(`
     user_id INTEGER NOT NULL REFERENCES users(id),
     amount INTEGER NOT NULL CHECK (amount > 0),
     method TEXT NOT NULL DEFAULT 'upi' CHECK (method IN ('upi', 'bank')),
+    -- Which UPI app the customer picked: 'upi' (plain UPI ID), 'phonepe', 'gpay', 'paytm' or 'bank'.
+    payout_app TEXT,
     upi TEXT,
     account_name TEXT,
     account_no TEXT,
@@ -215,6 +217,10 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `);
+
+// Withdrawals used to record only UPI vs bank; the app the customer chose was added later.
+const withdrawCols = db.prepare('PRAGMA table_info(withdraw_requests)').all() as { name: string }[];
+if (!withdrawCols.some((c) => c.name === 'payout_app')) db.exec('ALTER TABLE withdraw_requests ADD COLUMN payout_app TEXT');
 
 // Databases created before the payer column existed need it added once.
 const paymentCols = db.prepare('PRAGMA table_info(upi_payments)').all() as { name: string }[];

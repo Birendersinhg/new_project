@@ -363,7 +363,7 @@ route('GET', '/api/payments/mine', (ctx) => {
   return {
     deposits: db.prepare('SELECT id, amount, utr, payer, status, remark, created_at AS date FROM upi_payments WHERE user_id = ? ORDER BY id DESC LIMIT 500').all(user.id),
     // The full account number is only ever shown to the admin; the app sees the last 4 digits.
-    withdrawals: db.prepare(`SELECT id, amount, method, upi, account_name AS accountName,
+    withdrawals: db.prepare(`SELECT id, amount, method, COALESCE(payout_app, method) AS app, upi, account_name AS accountName,
         CASE WHEN account_no IS NULL THEN NULL ELSE '••••' || substr(account_no, -4) END AS accountNo,
         ifsc, status, remark, created_at AS date
       FROM withdraw_requests WHERE user_id = ? ORDER BY id DESC LIMIT 50`).all(user.id),
@@ -379,13 +379,21 @@ route('POST', '/api/withdrawals', (ctx) => {
   if (amount > MAX_AMOUNT) throw new HttpError(400, 'That amount is too large. Please contact support.');
 
   const method = ctx.body.method === 'bank' ? 'bank' : 'upi';
+  // The upi payout app the customer picked; a bank transfer is always 'bank'.
+  const pickedApp = ['upi', 'phonepe', 'gpay', 'paytm'].includes(String(ctx.body.app)) ? String(ctx.body.app) : 'upi';
   let upiId: string | null = null;
   let accountName: string | null = null;
   let accountNo: string | null = null;
   let ifsc: string | null = null;
   if (method === 'upi') {
     upiId = cleanVpa(str(ctx.body.upi, 'UPI ID', 100));
-    if (!isValidVpa(upiId)) throw new HttpError(400, 'Enter a valid UPI ID like name@bank');
+    const isMobileNo = /^[6-9]\d{9}$/.test(upiId);
+    // PhonePe / Google Pay / Paytm payouts accept the app's mobile number as well as a UPI ID.
+    if (!isValidVpa(upiId) && !(pickedApp !== 'upi' && isMobileNo)) {
+      throw new HttpError(400, pickedApp === 'upi'
+        ? 'Enter a valid UPI ID like name@bank'
+        : 'Enter the 10-digit mobile number linked to that UPI app, or its UPI ID');
+    }
   } else {
     accountName = str(ctx.body.accountName, 'Account holder name', 80);
     accountNo = str(ctx.body.accountNo, 'Account number', 30);
@@ -395,16 +403,16 @@ route('POST', '/api/withdrawals', (ctx) => {
   }
 
   return tx(() => {
-    const row = db.prepare(`INSERT INTO withdraw_requests (user_id, amount, method, upi, account_name, account_no, ifsc)
-      VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .get(user.id, amount, method, upiId, accountName, accountNo, ifsc) as { id: number };
+    const row = db.prepare(`INSERT INTO withdraw_requests (user_id, amount, method, payout_app, upi, account_name, account_no, ifsc)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .get(user.id, amount, method, method === 'upi' ? pickedApp : 'bank', upiId, accountName, accountNo, ifsc) as { id: number };
     let balance: number;
     try {
       balance = changeBalance(user.id, -amount, `Withdraw request #${row.id}`);
     } catch {
       throw new HttpError(400, 'You do not have enough balance');
     }
-    return { id: row.id, amount, balance, status: 'pending' };
+    return { id: row.id, amount, balance, status: 'pending', app: method === 'upi' ? pickedApp : 'bank' };
   });
 });
 

@@ -134,7 +134,10 @@ export interface AdminDeposit {
 /** A withdrawal request; the points were held when the user submitted it. */
 export interface AdminWithdrawal {
   id: number; userId: number; name: string; mobile: string; balance: number;
-  amount: number; method: 'upi' | 'bank'; upi: string | null;
+  amount: number; method: 'upi' | 'bank';
+  /** The UPI app the customer picked: 'upi', 'phonepe', 'gpay', 'paytm' (or 'bank'). */
+  app: 'upi' | 'phonepe' | 'gpay' | 'paytm' | 'bank' | null;
+  upi: string | null;
   accountName: string | null; accountNo: string | null; ifsc: string | null;
   status: 'pending' | 'paid' | 'rejected'; remark: string | null; date: string; reviewed: string | null;
 }
