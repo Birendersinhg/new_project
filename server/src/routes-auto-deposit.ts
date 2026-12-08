@@ -4,7 +4,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { autoDepositKey, changeBalance, db, getSetting, tx } from './db.ts';
 import { HttpError, int, requireAuth, route, type Ctx } from './http.ts';
-import { isValidDate } from './time.ts';
+import { isValidDate, stampNow } from './time.ts';
 
 const admin = (ctx: Ctx) => requireAuth(ctx, 'admin');
 
@@ -86,8 +86,9 @@ function record(p: {
       save('pending', claim.user_id, claim.id, remark);
       return { status: 'pending', userId: claim.user_id, remark };
     }
-    db.prepare("UPDATE upi_payments SET status = 'approved', remark = ?, reviewed_at = datetime('now', 'localtime') WHERE id = ?")
-      .run('Auto deposit: UPI payment received', claim.id);
+    const reviewedAt = stampNow();
+    db.prepare("UPDATE upi_payments SET status = 'approved', remark = ?, reviewed_at = ? WHERE id = ?")
+      .run('Auto deposit: UPI payment received', reviewedAt, claim.id);
     const balance = changeBalance(claim.user_id, p.amount, `UPI deposit #${claim.id} (auto, UTR ${p.utr})`);
     const remark = 'Auto-verified from the UPI payment feed';
     save('credited', claim.user_id, claim.id, remark);
@@ -105,9 +106,10 @@ function record(p: {
       return { status: 'pending', userId: user.id, remark };
     }
     // Recorded as an approved claim too, so every deposit report shows it in one place.
-    const payment = db.prepare(`INSERT INTO upi_payments (user_id, amount, utr, payer, status, remark, reviewed_at)
-      VALUES (?, ?, ?, ?, 'approved', 'Auto deposit: UPI payment received', datetime('now', 'localtime')) RETURNING id`)
-      .get(user.id, p.amount, p.utr, p.payer || mobile) as { id: number };
+    const at = stampNow();
+    const payment = db.prepare(`INSERT INTO upi_payments (user_id, amount, utr, payer, status, remark, created_at, reviewed_at)
+      VALUES (?, ?, ?, ?, 'approved', 'Auto deposit: UPI payment received', ?, ?) RETURNING id`)
+      .get(user.id, p.amount, p.utr, p.payer || mobile, at, at) as { id: number };
     const balance = changeBalance(user.id, p.amount, `Auto deposit #${payment.id} (UTR ${p.utr})`);
     const remark = `Credited to ${user.name}`;
     save('credited', user.id, payment.id, remark);
@@ -224,9 +226,10 @@ route('POST', '/api/admin/auto-deposits/:id/credit', (ctx) => {
     if (!user) throw new HttpError(404, 'User not found');
     const claimed = db.prepare('SELECT id FROM upi_payments WHERE utr = ?').get(row.utr) as { id: number } | undefined;
     if (claimed) throw new HttpError(409, 'This UTR is already used by a claim. Use Fund Request to review it.');
-    const payment = db.prepare(`INSERT INTO upi_payments (user_id, amount, utr, payer, status, remark, reviewed_at)
-      VALUES (?, ?, ?, ?, 'approved', 'Auto deposit credited by admin', datetime('now', 'localtime')) RETURNING id`)
-      .get(user.id, row.amount, row.utr, row.payer) as { id: number };
+    const at = stampNow();
+    const payment = db.prepare(`INSERT INTO upi_payments (user_id, amount, utr, payer, status, remark, created_at, reviewed_at)
+      VALUES (?, ?, ?, ?, 'approved', 'Auto deposit credited by admin', ?, ?) RETURNING id`)
+      .get(user.id, row.amount, row.utr, row.payer, at, at) as { id: number };
     const balance = changeBalance(user.id, row.amount, `Auto deposit #${row.id} (UTR ${row.utr})`);
     db.prepare("UPDATE auto_deposits SET status = 'credited', user_id = ?, payment_id = ?, remark = ? WHERE id = ?")
       .run(user.id, payment.id, `Credited to ${user.name} by admin`, row.id);
