@@ -83,8 +83,10 @@ export function FundRequest() {
           { h: 'Amount', r: (r) => <span className="amount-plus">{money(r.amount)}</span> },
           { h: 'Wallet', r: (r) => money(r.balance) },
           { h: 'UTR / Reference', r: (r) => <b style={{ letterSpacing: .5 }}>{r.utr || '-'}</b> },
-          { h: 'Date', r: (r) => r.date },
+          { h: 'Request Date', r: (r) => datePart(r.date) },
+          { h: 'Request Time', r: (r) => <b>{timePart(r.date)}</b> },
           { h: 'Status', r: (r) => <span className={'badge ' + (STATUS_CLASS[r.status] ?? '')}>{r.status}{r.remark ? <small style={{ display: 'block', opacity: .75, fontWeight: 500 }}>{r.remark}</small> : null}</span> },
+          { h: 'Reviewed', r: (r) => (r.reviewed ? `${datePart(r.reviewed)} ${timePart(r.reviewed)}` : '-') },
           {
             h: 'Action', r: (r) => (r.status === 'pending' ? (
               <div style={{ display: 'flex', gap: 6 }}>
