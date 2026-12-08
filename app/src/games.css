@@ -47,7 +47,8 @@
 .bid-row button { color: #e53935; display: grid; place-items: center; }
 .play-footer {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 540px; z-index: 10;
-  display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 18px; padding: 12px 16px;
+  display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 18px;
+  padding: 12px 16px calc(12px + var(--sab));
   background: #fff; box-shadow: 0 -4px 14px rgba(0,0,0,.1);
 }
 .play-footer div { display: flex; flex-direction: column; }

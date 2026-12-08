@@ -3,7 +3,7 @@
 
 .quiz-top {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 18px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px);
+  padding: calc(14px + var(--sat)) 18px 14px; background: rgba(255,255,255,.92); backdrop-filter: blur(12px);
   border-bottom: 1px solid #e8e9f2;
 }
 .quiz-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
