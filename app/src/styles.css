@@ -104,9 +104,9 @@ button { font-family: inherit; border: 0; cursor: pointer; background: none; col
 @keyframes splash-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 
 /* Header: the name stays on one line and the wallet amount may shrink to fit. */
-.header { gap: 8px; padding-left: 14px; padding-right: 14px; }
-.header h1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wallet { flex: none; max-width: 46%; white-space: nowrap; padding: 6px 10px; gap: 6px; }
+.header { gap: 6px; padding-left: 10px; padding-right: 10px; }
+.header h1 { min-width: 0; white-space: nowrap; letter-spacing: -.5px; }
+.wallet { flex: none; max-width: 46%; white-space: nowrap; padding: 4px 7px; gap: 4px; border-width: 1.5px; }
 
 /* Smaller Chart and Play / Closed buttons on the market cards. */
 .card-actions { gap: 4px; min-width: 50px; }

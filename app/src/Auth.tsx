@@ -98,8 +98,7 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
   return (
     <div className="phone auth">
       <div className="auth-hero">
-        <h1>{appName}</h1>
-        <p>{t('Play for fun - free points only')}</p>
+        <h1>{appName}</h1>
       </div>
 
       <div className="auth-card">

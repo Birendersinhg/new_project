@@ -91,15 +91,18 @@ function HomeScreen({ now, balance, mobile, go, onMenu, onSupport, onMarket, onC
   const t = useT();
   // The bigger the balance, the smaller the amount is drawn, so it always fits the bar.
   const walletText = `₹${balance.toFixed(1)}`;
-  const walletSize = walletText.length <= 7 ? 18 : walletText.length <= 9 ? 16 : walletText.length <= 11 ? 14 : 12;
+  const walletSize = walletText.length <= 7 ? 13 : walletText.length <= 9 ? 12 : 11;
+  // The app name always shows whole on one line: its size follows the screen width, the name length and the wallet width.
+  const nameShare = walletText.length <= 6 ? 47 : walletText.length <= 9 ? 43 : 38; // % of the screen width
+  const nameSize = `min(22px, ${(nameShare / (Math.max(settings.appName.length, 8) * 0.58)).toFixed(2)}vw)`;
   return (
     <div className="phone">
       <header className="header">
-        <button className="icon-btn" aria-label="Menu" onClick={onMenu}><Menu size={34} /></button>
-        <h1 style={{ fontSize: settings.appName.length <= 8 ? 28 : settings.appName.length <= 12 ? 24 : settings.appName.length <= 16 ? 21 : 18 }}>{settings.appName}</h1>
+        <button className="icon-btn" aria-label="Menu" onClick={onMenu}><Menu size={26} /></button>
+        <h1 style={{ fontSize: nameSize }}>{settings.appName}</h1>
         <button className="wallet" style={{ fontSize: walletSize }} onClick={() => go('addmoney')}><Wallet size={Math.round(walletSize * 1.1)} /> {walletText}</button>
         <LanguageButton />
-        <button className="icon-btn" aria-label="Notifications" onClick={() => go('notifications')}><Bell size={30} /></button>
+        <button className="icon-btn" aria-label="Notifications" onClick={() => go('notifications')}><Bell size={22} /></button>
       </header>
       <div className="ticker">
         <div className="ticker-track">

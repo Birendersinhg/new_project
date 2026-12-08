@@ -9,7 +9,7 @@ export function LanguageButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="icon-btn" aria-label={t('Language')} onClick={() => setOpen(true)}><Languages size={30} /></button>
+      <button className="icon-btn" aria-label={t('Language')} onClick={() => setOpen(true)}><Languages size={22} /></button>
       {open && (
         <div className="overlay center" onClick={() => setOpen(false)}>
           <div className="modal lang-modal" onClick={(e) => e.stopPropagation()}>
