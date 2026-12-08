@@ -8,6 +8,8 @@ export interface AppData {
   settings: PublicSettings;
   /** Reloads balance and user flags (after a bid, for example). */
   refreshMe: () => Promise<void>;
+  /** Changes whenever the app reloads its data (every 10s, after a bid, on pull-to-refresh); screens with lists reload on it. */
+  tick: number;
 }
 
 export const AppDataContext = createContext<AppData | null>(null);

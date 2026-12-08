@@ -2,7 +2,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Menu, Bell, Wallet, PlayCircle, Phone, BarChart3, Play, X,
-  Gavel, ScrollText, Home, Headphones,
+  Gavel, ScrollText, Home, Headphones, RefreshCw,
 } from 'lucide-react';
 import { isRunning, resultText, type Market } from './data';
 import { api, getToken, setToken, setUnauthorizedHandler, type Me, type PublicSettings, type SlotKind } from './api';
@@ -155,6 +155,9 @@ export default function App() {
   const [chartMarket, setChartMarket] = useState<Market | null>(null);
   const [chartFrom, setChartFrom] = useState<'home' | 'chartmarkets'>('chartmarkets');
   const [now, setNow] = useState(new Date());
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [pull, setPull] = useState(0);
   const [slotKind, setSlotKind] = useState<SlotKind>('starline');
   const [slot, setSlot] = useState('');
   const [slotGames, setSlotGames] = useState<string[]>([]);
@@ -215,7 +218,8 @@ export default function App() {
   }, []);
   useEffect(() => setUnauthorizedHandler(signOut), [signOut]);
 
-  const refreshMe = useCallback(async () => setMe(await api<Me>('GET', '/me')), []);
+  const [tick, setTick] = useState(0);
+  const refreshMe = useCallback(async () => { setMe(await api<Me>('GET', '/me')); setTick((n) => n + 1); }, []);
   // Markets, settings and balance come from the server; refreshed every 30s so admin changes show up.
   const load = useCallback(async () => {
     try {
@@ -227,10 +231,54 @@ export default function App() {
       setMarkets(m);
       setSettings(s);
       setMe(u);
+      setTick((n) => n + 1);
       setLoadError('');
     } catch (err) {
       setLoadError((err as Error).message);
     }
+  }, []);
+
+  // Manual refresh: reload markets, settings and balance, and re-open the current screen so its lists reload too.
+  const doRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    await load();
+    setNow(new Date());
+    setRefreshKey((k) => k + 1);
+    setTimeout(() => setRefreshing(false), 500);
+  };
+
+  // Pull down from the top of any screen, then let go: the circle shows and the data reloads.
+  const refreshRef = useRef(doRefresh);
+  refreshRef.current = doRefresh;
+  useEffect(() => {
+    let startY = 0, dist = 0, active = false;
+    const THRESHOLD = 70;
+    const start = (e: TouchEvent) => {
+      active = window.scrollY <= 0 && !overlayOpen.current;
+      startY = e.touches[0].clientY; dist = 0;
+    };
+    const move = (e: TouchEvent) => {
+      if (!active) return;
+      const d = e.touches[0].clientY - startY;
+      if (d <= 0) { dist = 0; setPull(0); return; }
+      dist = d * 0.5; setPull(dist);
+    };
+    const end = () => {
+      if (!active) return;
+      active = false;
+      const go = dist >= THRESHOLD;
+      dist = 0; setPull(0);
+      if (go) refreshRef.current();
+    };
+    addEventListener('touchstart', start, { passive: true });
+    addEventListener('touchmove', move, { passive: true });
+    addEventListener('touchend', end);
+    addEventListener('touchcancel', end);
+    return () => {
+      removeEventListener('touchstart', start); removeEventListener('touchmove', move);
+      removeEventListener('touchend', end); removeEventListener('touchcancel', end);
+    };
   }, []);
 
   // The colours the admin picked.
@@ -263,7 +311,7 @@ export default function App() {
   }
   if (settings.maintenance.on) return <MaintenanceScreen message={settings.maintenance.message} onRetry={load} />;
   const balance = me.balance;
-  const data: AppData = { me, markets, settings, refreshMe };
+  const data: AppData = { me, markets, settings, refreshMe, tick };
 
   const go: Go = (id) => {
     setDrawer(false);
@@ -349,9 +397,15 @@ export default function App() {
     default: screen = <PlaceholderScreen title={view} onBack={back} />;
   }
 
+  const keepsInput = view === 'play' || view === 'slotplay'; // never wipe a bid being typed
   return (
     <AppDataContext.Provider value={data}>
-      {screen}
+      <div key={keepsInput ? 'keep' : refreshKey} style={{ display: 'contents' }}>{screen}</div>
+      {(pull > 0 || refreshing) && (
+        <div className="pull-ind" style={{ transform: `translate(-50%, ${refreshing ? 70 : Math.min(pull, 110) - 40}px)` }}>
+          <RefreshCw size={22} className={refreshing ? 'spin' : ''} style={refreshing ? undefined : { transform: `rotate(${pull * 3}deg)` }} />
+        </div>
+      )}
       <Drawer
         open={drawer}
         user={{ name: me.name, mobile: me.mobile }}

@@ -4,6 +4,7 @@ import { api, type MyBid, type PassbookRow, type SlotBid } from './api';
 import { showDate, showTime } from './results';
 import { PageHeader } from './screens';
 import { useT } from './i18n';
+import { useAppData } from './appdata';
 
 const STATUS = { pending: 'Pending', won: 'Won', lost: 'Lost', reverted: 'Refunded' } as const;
 
@@ -17,6 +18,7 @@ const HISTORY: Record<HistoryKind, { title: string; subtitle: string; empty: str
 /** All bids, or only Starline or only Jackpot (Disawar) bids, newest first. */
 export function BidHistoryScreen({ onBack, kind = 'all' }: { onBack: () => void; kind?: HistoryKind }) {
   const t = useT();
+  const { tick } = useAppData();
   const [bids, setBids] = useState<MyBid[] | null>(null);
   const [error, setError] = useState('');
 
@@ -32,7 +34,7 @@ export function BidHistoryScreen({ onBack, kind = 'all' }: { onBack: () => void;
         setBids([...market, ...slotRows].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0)));
       })
       .catch((err: Error) => setError(err.message));
-  }, [kind]);
+  }, [kind, tick]);
 
   return (
     <div className="phone sub money">
@@ -64,12 +66,13 @@ export function BidHistoryScreen({ onBack, kind = 'all' }: { onBack: () => void;
 /** Every credit and debit on the user's points, with the balance after each one. */
 export function PassbookScreen({ onBack }: { onBack: () => void }) {
   const t = useT();
+  const { tick } = useAppData();
   const [rows, setRows] = useState<PassbookRow[] | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     api<PassbookRow[]>('GET', '/passbook').then(setRows).catch((err: Error) => setError(err.message));
-  }, []);
+  }, [tick]);
 
   return (
     <div className="phone sub money">

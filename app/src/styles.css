@@ -108,3 +108,13 @@ button { font-family: inherit; border: 0; cursor: pointer; background: none; col
 .round { width: 42px; height: 42px; }
 .round svg { width: 20px; height: 20px; }
 .label { font-size: 11px; }
+
+/* Pull-down-to-refresh circle. */
+body { overscroll-behavior-y: contain; }
+.pull-ind {
+  position: fixed; z-index: 30; top: env(safe-area-inset-top); left: 50%;
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; color: var(--red); box-shadow: 0 3px 10px rgba(0,0,0,.3); transition: transform .15s ease-out;
+}
+.pull-ind .spin { animation: refresh-spin .6s linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }

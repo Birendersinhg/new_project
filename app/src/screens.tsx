@@ -99,7 +99,8 @@ export function NotificationsScreen({ onBack }: { onBack: () => void }) {
     setError('');
     api<AppNotification[]>('GET', '/notifications').then(setList).catch((err: Error) => setError(err.message));
   };
-  useEffect(load, []);
+  const { tick } = useAppData();
+  useEffect(load, [tick]);
 
   return (
     <div className="phone sub">
