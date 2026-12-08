@@ -58,8 +58,15 @@ export default function App() {
   const [tab, setTab] = useState(readTab);
   const [params, setParams] = useState<PageParams>({});
 
+  // The phone's Back button goes back one page. The first entry is a guard, so Back on the first
+  // page stays in the admin instead of closing it.
   useEffect(() => {
-    const onPop = () => setTab(readTab());
+    history.replaceState({ guard: true }, '');
+    history.pushState({}, '', location.search || '?tab=dashboards');
+    const onPop = (e: PopStateEvent) => {
+      if (e.state?.guard) { history.forward(); return; }
+      setTab(readTab());
+    };
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
@@ -67,7 +74,7 @@ export default function App() {
   const go: Go = (t, p = {}) => {
     setParams(p);
     setTab(t);
-    history.pushState(null, '', `?tab=${t}`);
+    if (t !== tab) history.pushState({}, '', `?tab=${t}`);
     scrollTo(0, 0);
   };
   const login = (token: string) => { setToken(token); setAuthed(true); };

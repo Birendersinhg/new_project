@@ -36,6 +36,12 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const onPop = () => setStep((s) => (s === 'password' ? 'details' : s));
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, []);
+
   const update = (k: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) => { setError(''); setForm({ ...form, [k]: e.target.value }); };
   const mobileOk = /^[6-9]\d{9}$/.test(form.mobile);
 
@@ -56,6 +62,7 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
     if (!mobileOk) return setError(t('Enter a valid 10-digit mobile number'));
     run(async () => {
       await api('POST', '/auth/start', { name: form.name.trim(), mobile: form.mobile });
+      history.pushState({ i: 0 }, ''); // so the phone's Back button returns to name + mobile
       setStep('password');
     });
   };
@@ -97,7 +104,7 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
 
       <div className="auth-card">
         {mode === 'register' && step !== 'details' && (
-          <button className="auth-back" onClick={() => { setError(''); setStep('details'); }}>
+          <button className="auth-back" onClick={() => { setError(''); history.back(); }}>
             <ArrowLeft size={20} /> {t('Back')}
           </button>
         )}

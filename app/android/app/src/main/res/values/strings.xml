@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bharat Official</string>
+    <string name="title_activity_main">Bharat Official</string>
+    <string name="package_name">com.smartbharatquiz.bharatofficial</string>
+    <string name="custom_url_scheme">com.smartbharatquiz.bharatofficial</string>
+</resources>

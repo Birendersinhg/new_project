@@ -43,7 +43,31 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
   }
 }
 
+const ALLOWED_ORIGINS = new Set([
+  'https://localhost',
+  'https://smartbharatquiz.com',
+  'https://www.smartbharatquiz.com',
+]);
+
 export async function handle(req: IncomingMessage, res: ServerResponse) {
+  // Allow requests from the website and the Capacitor Android app.
+  const origin = req.headers.origin;
+
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+
+  // Handle browser CORS preflight requests.
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   const url = new URL(req.url ?? '/', 'http://localhost');
   const send = (status: number, data: unknown) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Menu, Bell, Wallet, PlayCircle, Phone, BarChart3, Play, X,
   Gavel, ScrollText, Home, Headphones,
@@ -156,7 +156,34 @@ export default function App() {
   const [slotGames, setSlotGames] = useState<string[]>([]);
   const [slotGame, setSlotGame] = useState('');
 
+  // The phone's Back button walks back through the screens the user opened, one step at a time.
+  // `stack` mirrors the browser history (entry i = stack[i]); the first entry is a guard so that
+  // Back on the home screen stays in the app instead of closing it.
+  const stack = useRef<View[]>(['home']);
+  const overlayOpen = useRef(false);
+  overlayOpen.current = drawer || support || closed;
+  useEffect(() => {
+    history.replaceState({ guard: true }, '');
+    history.pushState({ i: 0 }, '');
+    const onPop = (e: PopStateEvent) => {
+      const i = e.state?.i;
+      if (typeof i !== 'number') { history.forward(); return; } // Back from home: stay in the app
+      if (overlayOpen.current) { // Back closes an open menu / popup first, and keeps the screen
+        overlayOpen.current = false;
+        setDrawer(false); setSupport(false); setClosed(false);
+        history.pushState({ i: stack.current.length - 1 }, '');
+        return;
+      }
+      stack.current = stack.current.slice(0, i + 1);
+      setView(stack.current[i] ?? 'home');
+      window.scrollTo(0, 0);
+    };
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
+  }, []);
+
   const signOut = useCallback(() => {
+    stack.current = ['home'];
     setToken(null);
     setTokenState(null);
     setMe(null);
@@ -215,7 +242,16 @@ export default function App() {
   const balance = me.balance;
   const data: AppData = { me, markets, settings, refreshMe };
 
-  const go: Go = (id) => { setDrawer(false); setView(id); window.scrollTo(0, 0); };
+  const go: Go = (id) => {
+    setDrawer(false);
+    overlayOpen.current = false;
+    const s = stack.current;
+    const seen = s.lastIndexOf(id);
+    if (seen === s.length - 1) { /* already here */ }
+    else if (seen >= 0) history.go(seen - (s.length - 1)); // a screen we came from: step back to it
+    else { s.push(id); history.pushState({ i: s.length - 1 }, ''); setView(id); }
+    window.scrollTo(0, 0);
+  };
   const back = () => go('home');
   // Game types only open while the market is running; otherwise show the closed popup.
   const openMarket = (m: Market) => {
