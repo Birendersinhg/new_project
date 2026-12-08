@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { PageHeader, Card, Field, DataTable, Modal, YesNo, useToast } from '../ui';
 import { ALL_PANAS, PANA_BY_ANK, panaAnk, panaType } from '../data';
-import { api, todayIso, useLoad, type AdminMarket, type AdminSettings, type DeclaredResult, type Rates } from '../api';
+import { api, fmtTime, todayIso, useLoad, type AdminMarket, type BidReportRow, type AdminSettings, type DeclaredResult, type Rates } from '../api';
 
 /** "13:05" -> "1:05 PM" for display. */
 const to12h = (t: string) => {
@@ -47,6 +47,18 @@ export function DeclareResult() {
   const [busy, setBusy] = useState(false);
   const [filterDate, setFilterDate] = useState(todayIso);
   const { data: results, error, reload } = useLoad<DeclaredResult[]>(`/admin/results?date=${filterDate}`);
+
+  // Winners of one game and date (bids already settled as won).
+  const [winners, setWinners] = useState<{ name: string; date: string; rows: BidReportRow[] } | null>(null);
+  const showWinners = async (id: string, day: string, name: string) => {
+    if (!id) return toast('Select a game');
+    try {
+      const rows = await api<BidReportRow[]>('GET', `/admin/bids?date=${day}&marketId=${id}`);
+      setWinners({ name, date: day, rows: rows.filter((b) => b.status === 'won') });
+    } catch (err) {
+      toast((err as Error).message);
+    }
+  };
 
   const canonical = pana.length === 3 ? normalizePana(pana) : '';
   const valid = ALL_PANAS.includes(canonical);
@@ -116,7 +128,33 @@ export function DeclareResult() {
         </div>
         <PanaPicker value={valid ? canonical : ''} onPick={setPana} />
         <button className="btn block" style={{ padding: 13 }} disabled={busy} onClick={declare}>{busy ? 'DECLARING...' : 'DECLARE GAME RESULT'}</button>
+        <button className="btn light block" style={{ padding: 13, marginTop: 10 }}
+          onClick={() => showWinners(marketId, date, markets?.find((m) => String(m.id) === marketId)?.name ?? '')}>SHOW WINNERS</button>
       </Card>
+
+      {winners && (
+        <Card>
+          <div className="card-head">
+            <div>
+              <h5 className="card-title">Winner List: {winners.name}</h5>
+              <div style={{ color: 'var(--muted)', fontSize: '.82rem', marginTop: 4 }}>
+                {winners.date} · {winners.rows.length} winning {winners.rows.length === 1 ? 'bid' : 'bids'} · Total won: <b>{winners.rows.reduce((n, b) => n + b.win, 0)}</b>
+              </div>
+            </div>
+            <button className="btn light xs" onClick={() => setWinners(null)}>Close</button>
+          </div>
+          <DataTable rows={winners.rows} empty="No winners for this game and date yet." columns={[
+            { h: '#', r: (_, i) => i + 1 },
+            { h: 'User', r: (b) => <b>{b.user} <small style={{ color: 'var(--muted)' }}>{b.mobile}</small></b> },
+            { h: 'Game Type', r: (b) => b.game },
+            { h: 'Session', r: (b) => b.session ?? '-' },
+            { h: 'Bid Number', r: (b) => <b>{b.number}</b> },
+            { h: 'Points', r: (b) => b.points },
+            { h: 'Win Amount', r: (b) => <span className="amount-plus">₹{b.win}</span> },
+            { h: 'Bid Time', r: (b) => fmtTime(b.time) },
+          ]} />
+        </Card>
+      )}
 
       <Card>
         <div className="card-head">
@@ -138,6 +176,7 @@ export function DeclareResult() {
           {
             h: 'Actions', r: (r) => (
               <div style={{ display: 'flex', gap: 6 }}>
+                <button className="btn xs" onClick={() => showWinners(String(r.marketId), r.date, r.name)}>Show Winners</button>
                 {r.close && <button className="btn light xs" onClick={() => remove(r, true)}>Delete Close</button>}
                 <button className="btn danger xs" onClick={() => remove(r, false)}><Trash2 size={12} /> Delete</button>
               </div>

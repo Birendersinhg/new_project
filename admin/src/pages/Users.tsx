@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, User, KeyRound, Coins, Plus, Minus, Landmark, CreditCard, Dices, Trophy, Users as UsersIcon, Check, Ban } from 'lucide-react';
 import { PageHeader, Card, DataTable, YesNo, Field, useToast } from '../ui';
-import { api, useLoad, type AdminUser, type UserBid, type WalletRow } from '../api';
+import { api, fmtTime, useLoad, type AdminUser, type UserBid, type WalletRow } from '../api';
 import type { Go, PageParams } from '../types';
 
 export function UserList({ go }: { go: Go }) {
@@ -211,7 +211,8 @@ export function UserDetails({ go, params }: { go: Go; params: PageParams }) {
         {tab === 'bids' && (
           <DataTable head="dark" rows={bids} empty="No bid history found." columns={[
             { h: '#', r: (_, i) => i + 1 },
-            { h: 'Date', r: (r) => r.date },
+            { h: 'Bid Time', r: (r) => fmtTime(r.time) },
+            { h: 'Play Date', r: (r) => r.date },
             { h: 'Game Name', r: (r) => r.game },
             { h: 'Game Type', r: (r) => r.type },
             { h: 'Session', r: (r) => r.session ?? '-' },

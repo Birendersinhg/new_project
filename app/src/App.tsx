@@ -89,12 +89,15 @@ interface HomeScreenProps {
 function HomeScreen({ now, balance, mobile, go, onMenu, onSupport, onMarket, onChart }: HomeScreenProps) {
   const { markets, settings } = useAppData();
   const t = useT();
+  // The bigger the balance, the smaller the amount is drawn, so it always fits the bar.
+  const walletText = `₹${balance.toFixed(1)}`;
+  const walletSize = walletText.length <= 7 ? 18 : walletText.length <= 9 ? 16 : walletText.length <= 11 ? 14 : 12;
   return (
     <div className="phone">
       <header className="header">
         <button className="icon-btn" aria-label="Menu" onClick={onMenu}><Menu size={34} /></button>
-        <h1>{settings.appName}</h1>
-        <button className="wallet" onClick={() => go('addmoney')}><Wallet size={22} /> ₹{balance.toFixed(1)}</button>
+        <h1 style={{ fontSize: settings.appName.length <= 8 ? 28 : settings.appName.length <= 12 ? 24 : settings.appName.length <= 16 ? 21 : 18 }}>{settings.appName}</h1>
+        <button className="wallet" style={{ fontSize: walletSize }} onClick={() => go('addmoney')}><Wallet size={Math.round(walletSize * 1.1)} /> {walletText}</button>
         <LanguageButton />
         <button className="icon-btn" aria-label="Notifications" onClick={() => go('notifications')}><Bell size={30} /></button>
       </header>

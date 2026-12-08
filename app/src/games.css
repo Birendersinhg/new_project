@@ -73,3 +73,12 @@
 .num-chip:active { transform: scale(.94); }
 .num-chip.on { background: linear-gradient(135deg, var(--primary-start), var(--primary-end)); border-color: transparent; color: #fff; box-shadow: 0 4px 10px var(--glow); }
 .picker-empty { padding: 14px; text-align: center; color: #999; font-size: 14px; }
+
+/* Smaller game-type tiles and icons. */
+.game-grid { gap: 14px; padding: 14px 14px 28px; }
+.game-tile { aspect-ratio: 1.7; gap: 8px; border-radius: 20px; }
+.game-icon { width: 44px; height: 44px; border-radius: 13px; }
+.game-icon svg { width: 28px; height: 28px; }
+.game-tile b { font-size: 15px; }
+.game-tile::before { width: 70px; height: 70px; top: -24px; right: -24px; }
+.game-tile::after { width: 46px; height: 46px; bottom: -22px; left: -18px; }

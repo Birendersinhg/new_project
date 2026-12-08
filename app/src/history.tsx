@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Receipt } from 'lucide-react';
 import { api, type MyBid, type PassbookRow, type SlotBid } from './api';
-import { showDate } from './results';
+import { showDate, showTime } from './results';
 import { PageHeader } from './screens';
 import { useT } from './i18n';
 
@@ -51,7 +51,7 @@ export function BidHistoryScreen({ onBack, kind = 'all' }: { onBack: () => void;
               <span className="bh-num">{b.number}</span>
             </div>
             <div className="bh-bot">
-              <span>{showDate(b.date)}</span>
+              <span>{showDate(b.at.slice(0, 10))} · {showTime(b.at)}</span>
               <span>₹{b.points}</span>
             </div>
           </div>
@@ -84,7 +84,7 @@ export function PassbookScreen({ onBack }: { onBack: () => void }) {
               <span className={`pb-amt ${r.amount >= 0 ? 'cr' : 'dr'}`}>{r.amount >= 0 ? '+' : '-'}{Math.abs(r.amount)}</span>
             </div>
             <div className="bh-bot">
-              <span>{showDate(r.at.slice(0, 10))} {r.at.slice(11, 16)}</span>
+              <span>{showDate(r.at.slice(0, 10))} · {showTime(r.at)}</span>
               <span>{t('Balance: {n}', { n: r.balance })}</span>
             </div>
           </div>

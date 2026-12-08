@@ -74,7 +74,7 @@ route('GET', '/api/admin/users/:id', (ctx) => {
   return {
     user,
     wallet: db.prepare('SELECT created_at AS dt, amount AS amt, balance_after AS bal, remark FROM wallet_tx WHERE user_id = ? ORDER BY id DESC LIMIT 300').all(id),
-    bids: db.prepare(`SELECT b.date, m.name AS game, b.game AS type, b.session, b.number AS digit, b.points, b.status, b.win_amount AS win
+    bids: db.prepare(`SELECT b.date, m.name AS game, b.game AS type, b.session, b.number AS digit, b.points, b.status, b.win_amount AS win, b.created_at AS time
       FROM bids b JOIN markets m ON m.id = b.market_id WHERE b.user_id = ? ORDER BY b.id DESC LIMIT 300`).all(id),
   };
 });

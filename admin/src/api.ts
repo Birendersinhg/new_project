@@ -3,6 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 // Admin session token. Proxied to the API server by Vite in development.
 const TOKEN_KEY = 'admin_token';
 
+/** "2026-12-08 14:57:10" -> "08-12-2026 2:57 PM" (the time the bid was placed, Indian time). */
+export const fmtTime = (t: string): string => {
+  if (!t || t.length < 16) return t || '-';
+  const h = Number(t.slice(11, 13));
+  return `${t.slice(8, 10)}-${t.slice(5, 7)}-${t.slice(0, 4)} ${h % 12 || 12}:${t.slice(14, 16)} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
 export const getToken = (): string | null => {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 };
@@ -62,7 +69,7 @@ export function useLoad<T>(path: string | null, everyMs?: number) {
 // ---------- shapes returned by the server ----------
 export interface AdminUser { id: number; name: string; mobile: string; balance: number; active: number; betting: number; approved: number; date: string }
 export interface WalletRow { dt: string; amt: number; bal: number; remark: string }
-export interface UserBid { date: string; game: string; type: string; session: string | null; digit: string; points: number; status: string; win: number }
+export interface UserBid { time: string; date: string; game: string; type: string; session: string | null; digit: string; points: number; status: string; win: number }
 export interface AdminMarket { id: number; name: string; open: string; close: string; active: number }
 export interface DeclaredResult { marketId: number; name: string; date: string; open: string | null; close: string | null; openAnk: string | null; closeAnk: string | null }
 export interface BidReportRow { id: number; user: string; mobile: string; market: string; game: string; session: string | null; number: string; points: number; status: string; win: number; time: string }

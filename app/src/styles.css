@@ -97,3 +97,14 @@ button { font-family: inherit; border: 0; cursor: pointer; background: none; col
 .splash-logo { font-size: clamp(34px, 11vw, 52px); font-weight: 800; letter-spacing: -.5px; color: #ff5200; font-family: Poppins, 'Segoe UI', system-ui, sans-serif; animation: splash-in .6s ease both; }
 .splash-logo .g { color: #1a8c0a; }
 @keyframes splash-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Header: the name stays on one line and the wallet amount may shrink to fit. */
+.header { gap: 8px; padding-left: 14px; padding-right: 14px; }
+.header h1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wallet { flex: none; max-width: 46%; white-space: nowrap; padding: 6px 10px; gap: 6px; }
+
+/* Smaller Chart and Play / Closed buttons on the market cards. */
+.card-actions { gap: 4px; min-width: 50px; }
+.round { width: 42px; height: 42px; }
+.round svg { width: 20px; height: 20px; }
+.label { font-size: 11px; }

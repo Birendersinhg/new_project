@@ -170,3 +170,10 @@ a.call, a.number, a.modal-row { text-decoration: none; color: inherit; }
 
 .maint { text-align: center; padding: 30px; gap: 12px; }
 .maint p { color: #555; font-size: 16px; line-height: 1.5; max-width: 340px; }
+
+/* Stay inside the phone's visible area: status bar on top, navigation buttons at the bottom. */
+.page-header { padding-top: calc(22px + env(safe-area-inset-top, 0px)); }
+.header { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+.nav { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.phone { min-height: 100vh; min-height: 100dvh; }
+.list-end { height: calc(110px + env(safe-area-inset-bottom, 0px)); }

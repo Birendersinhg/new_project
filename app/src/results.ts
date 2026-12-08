@@ -16,6 +16,11 @@ export const DISAWAR_SLOTS = ['10:30 AM', '11:30 AM', '12:30 PM', '1:30 PM', '2:
 export const isoDate = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const showDate = (iso: string): string => iso.split('-').reverse().join('-');
+/** "2026-12-08 14:57:10" -> "2:57 PM". */
+export const showTime = (at: string): string => {
+  const h = Number(at.slice(11, 13));
+  return `${h % 12 || 12}:${at.slice(14, 16)} ${h < 12 ? 'AM' : 'PM'}`;
+};
 export const addDays = (d: Date, n: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 /** Monday of the week containing `d`. */

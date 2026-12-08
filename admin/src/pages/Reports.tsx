@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Copy, Landmark, Link2, RefreshCw, Search } from 'lucide-react';
 import {
-  api, isoDaysAgo, todayIso, useLoad,
+  api, fmtTime, isoDaysAgo, todayIso, useLoad,
   type AdminAutoDeposit, type AdminDepositRow, type AdminMarket, type AdminUser, type AutoDepositFeed, type BidReportRow,
 } from '../api';
 import { PageHeader, Card, Field, DateInput, GameSelect, DataTable, Modal, useDemo, useToast } from '../ui';
@@ -48,7 +48,7 @@ export function BidHistory() {
       </Card>
       <Card title="Bid History List" right={<span style={{ fontSize: '.85rem', color: 'var(--muted)' }}>Total Bids: <b style={{ color: 'var(--heading)' }}>{rows.length}</b> · Points: <b style={{ color: 'var(--heading)' }}>{total}</b></span>}>
         <DataTable rows={rows} empty={error || (bids ? 'No Bids Found for selected filters.' : 'Loading...')} columns={[
-          { h: 'Time', r: (b) => b.time },
+          { h: 'Bid Time', r: (b) => fmtTime(b.time) },
           { h: 'Username', r: (b) => <b>{b.user} <small style={{ color: 'var(--muted)' }}>{b.mobile}</small></b> },
           { h: 'Game Name', r: (b) => b.market },
           { h: 'Game Type', r: (b) => b.game },

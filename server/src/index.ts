@@ -1,3 +1,4 @@
+import './tz.ts';
 import { createServer } from 'node:http';
 import { seed } from './db.ts';
 import { handle, route } from './http.ts';
