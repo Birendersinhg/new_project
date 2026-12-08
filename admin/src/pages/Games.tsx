@@ -378,6 +378,18 @@ function SlotResults({ kind }: { kind: 'starline' | 'disawar' }) {
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const byslot = new Map(data?.results.map((r) => [r.slot, r.pana ?? r.jodi ?? '']));
 
+  // Winners of one time slot on the chosen date (bids already settled as won).
+  const [winners, setWinners] = useState<{ slot: string; date: string; rows: BidReportRow[] } | null>(null);
+  const showWinners = async (slot: string) => {
+    try {
+      const rows = await api<BidReportRow[]>('GET', `/admin/slot-bids?date=${date}&kind=${isStarline ? 'starline' : 'jackpot'}&slot=${encodeURIComponent(slot)}`);
+      setWinners({ slot, date, rows: rows.filter((b) => b.status === 'won') });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      toast((err as Error).message);
+    }
+  };
+
   const save = async (slot: string) => {
     const value = inputs[slot] ?? '';
     try {
@@ -403,6 +415,28 @@ function SlotResults({ kind }: { kind: 'starline' | 'disawar' }) {
   return (
     <>
       <PageHeader title={isStarline ? 'Starline Result' : 'Disawar Result'} trail="Game Operations" current={isStarline ? 'Starline Result' : 'Disawar Result'} />
+      {winners && (
+        <Card>
+          <div className="card-head">
+            <div>
+              <h5 className="card-title">Winner List: {isStarline ? 'Starline' : 'Disawar'} {winners.slot}</h5>
+              <div style={{ color: 'var(--muted)', fontSize: '.82rem', marginTop: 4 }}>
+                {winners.date} · {winners.rows.length} winning {winners.rows.length === 1 ? 'bid' : 'bids'} · Total won: <b>{winners.rows.reduce((n, b) => n + b.win, 0)}</b>
+              </div>
+            </div>
+            <button className="btn light xs" onClick={() => setWinners(null)}>Close</button>
+          </div>
+          <DataTable rows={winners.rows} empty="No winners for this time and date yet." columns={[
+            { h: '#', r: (_, i) => i + 1 },
+            { h: 'User', r: (b) => <b>{b.user} <small style={{ color: 'var(--muted)' }}>{b.mobile}</small></b> },
+            { h: 'Game Type', r: (b) => b.game },
+            { h: 'Bid Number', r: (b) => <b>{b.number}</b> },
+            { h: 'Points', r: (b) => b.points },
+            { h: 'Win Amount', r: (b) => <span className="amount-plus">₹{b.win}</span> },
+            { h: 'Bid Time', r: (b) => fmtTime(b.time) },
+          ]} />
+        </Card>
+      )}
       <Card>
         <div className="card-head">
           <div>
@@ -413,7 +447,7 @@ function SlotResults({ kind }: { kind: 'starline' | 'disawar' }) {
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <b style={{ fontSize: '.85rem' }}>Date:</b>
-            <input type="date" className="input" style={{ width: 160 }} value={date} max={todayIso()} onChange={(e) => setDate(e.target.value)} />
+            <input type="date" className="input" style={{ width: 160 }} value={date} max={todayIso()} onChange={(e) => { setDate(e.target.value); setWinners(null); }} />
           </div>
         </div>
         <DataTable rows={data?.slots ?? []} empty={error || 'Loading...'} columns={[
@@ -436,6 +470,7 @@ function SlotResults({ kind }: { kind: 'starline' | 'disawar' }) {
             h: 'Action', r: (slot) => (
               <div style={{ display: 'flex', gap: 6 }}>
                 <button className="btn xs" onClick={() => save(slot)}>{byslot.has(slot) ? 'Update' : 'Declare'}</button>
+                <button className="btn light xs" onClick={() => showWinners(slot)}>Show Winners</button>
                 {byslot.has(slot) && <button className="btn danger xs" onClick={() => remove(slot)}><Trash2 size={12} /></button>}
               </div>
             ),
