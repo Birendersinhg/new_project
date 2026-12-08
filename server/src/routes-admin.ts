@@ -171,7 +171,7 @@ route('GET', '/api/admin/results', (ctx) => {
 });
 
 /** Declares or corrects one session's pana, then settles every bid for that market/date. */
-route('POST', '/api/admin/results', (ctx) => {
+route('POST', '/api/admin/results', async (ctx) => {
   admin(ctx);
   const marketId = int(ctx.body.marketId, 'Game');
   const date = ctx.body.date;
@@ -183,27 +183,28 @@ route('POST', '/api/admin/results', (ctx) => {
   if (!pana || !panaKind(pana)) throw new HttpError(400, 'Enter a valid pana');
   if (!db.prepare('SELECT 1 FROM markets WHERE id = ?').get(marketId)) throw new HttpError(404, 'Game not found');
 
-  return tx(() => {
+  // The result is committed on its own, then each settle batch commits separately.
+  tx(() => {
     const existing = db.prepare('SELECT open_pana FROM results WHERE market_id = ? AND date = ?').get(marketId, date) as { open_pana: string | null } | undefined;
     if (session === 'close' && !existing?.open_pana) throw new HttpError(400, 'Declare the Open result first');
     db.prepare(`INSERT INTO results (date, market_id, ${session}_pana) VALUES (?, ?, ?)
       ON CONFLICT (date, market_id) DO UPDATE SET ${session}_pana = excluded.${session}_pana`).run(date, marketId, pana);
-    return { pana, ank: ankOf(pana), settled: settle(marketId, date) };
   });
+  return { pana, ank: ankOf(pana), settled: await settle(marketId, date) };
 });
 
 /** Deletes a result (or just its close session) and reverses any payouts made from it. */
-route('DELETE', '/api/admin/results', (ctx) => {
+route('DELETE', '/api/admin/results', async (ctx) => {
   admin(ctx);
   const marketId = int(ctx.query.get('marketId'), 'Game');
   const date = ctx.query.get('date');
   if (!isValidDate(date)) throw new HttpError(400, 'Invalid date');
   const closeOnly = ctx.query.get('session') === 'close';
-  return tx(() => {
+  tx(() => {
     if (closeOnly) db.prepare('UPDATE results SET close_pana = NULL WHERE market_id = ? AND date = ?').run(marketId, date);
     else db.prepare('DELETE FROM results WHERE market_id = ? AND date = ?').run(marketId, date);
-    return { settled: settle(marketId, date) };
   });
+  return { settled: await settle(marketId, date) };
 });
 
 // ---------- bids report ----------
@@ -477,7 +478,8 @@ route('GET', '/api/admin/withdrawals', (ctx) => {
   admin(ctx);
   const status = ctx.query.get('status');
   const filter = status === 'pending' || status === 'paid' || status === 'rejected';
-  return db.prepare(`SELECT w.id, w.user_id AS userId, u.name, u.mobile, u.balance, w.amount, w.method, w.upi,
+  return db.prepare(`SELECT w.id, w.user_id AS userId, u.name, u.mobile, u.balance, w.amount, w.method,
+      COALESCE(w.payout_app, w.method) AS app, w.upi,
       w.account_name AS accountName, w.account_no AS accountNo, w.ifsc, w.status, w.remark,
       w.created_at AS date, w.reviewed_at AS reviewed
     FROM withdraw_requests w JOIN users u ON u.id = w.user_id
