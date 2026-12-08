@@ -46,6 +46,15 @@
 .seg { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: #fff; }
 .seg button { flex: 1; padding: 10px; border-radius: 9px; font-weight: 700; font-size: 13.5px; color: #6b7280; }
 .seg button.on { background: var(--accent); color: #fff; }
+/* The UPI tab glows so it reads as the live option; Bank keeps its plain look. */
+.seg button.on.lit { background: linear-gradient(135deg, var(--primary-start), var(--primary-end)); box-shadow: 0 6px 16px var(--glow); }
+/* ---------- withdraw: which UPI app gets the money ---------- */
+.payout-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.payout-app { display: grid; gap: 2px; padding: 11px 10px; border-radius: 14px; background: #fff; border: 1.5px solid #e2dede; text-align: left; }
+.payout-app b { font-size: 14px; color: var(--ink); }
+.payout-app small { font-size: 11px; color: #8a8f99; }
+.payout-app.on { border-color: var(--accent); background: linear-gradient(180deg, #f4f2ff, #fff); box-shadow: 0 4px 12px var(--glow); }
+.payout-app.on b { color: var(--primary-end); }
 .info-box.ok { background: #e8f5e9; color: #1b5e20; }
 .info-box.bad { background: #fdecea; color: #b71c1c; }
 .hist-list { display: grid; gap: 8px; }

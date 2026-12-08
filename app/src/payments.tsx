@@ -8,6 +8,20 @@ import { amountText, cleanVpa, isValidVpa } from './upi';
 
 export { AddMoneyScreen } from './addmoney';
 
+// The four ways a customer can be paid on UPI. 'upi' is a plain UPI ID; the three apps also
+// accept the mobile number linked to that app.
+type PayoutApp = 'upi' | 'phonepe' | 'gpay' | 'paytm';
+const PAYOUT_APPS: { id: PayoutApp; label: string; hint: string }[] = [
+  { id: 'upi', label: 'UPI ID', hint: 'Any UPI app' },
+  { id: 'phonepe', label: 'PhonePe', hint: 'Number or UPI ID' },
+  { id: 'gpay', label: 'Google Pay', hint: 'Number or UPI ID' },
+  { id: 'paytm', label: 'Paytm', hint: 'Number or UPI ID' },
+];
+const appLabel = (id: PayoutApp) => PAYOUT_APPS.find((a) => a.id === id)?.label ?? 'UPI';
+const payoutPlaceholder = (id: PayoutApp) => id === 'upi'
+  ? 'Enter your UPI ID (name@bank)'
+  : `Enter your ${appLabel(id)} number or UPI ID`;
+
 const statusClass = (s: string) => (s === 'approved' || s === 'paid' ? 'ok' : s === 'rejected' ? 'bad' : 'wait');
 
 export function WithdrawScreen({ balance, onBack }: { balance: number; onBack: () => void }) {
@@ -15,7 +29,8 @@ export function WithdrawScreen({ balance, onBack }: { balance: number; onBack: (
   const upi = settings.upi;
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'upi' | 'bank'>('upi');
-  const [upiId, setUpiId] = useState('');
+  const [app, setApp] = useState<PayoutApp | ''>('');
+  const [handle, setHandle] = useState('');
   const [accountName, setAccountName] = useState('');
   const [accountNo, setAccountNo] = useState('');
   const [ifsc, setIfsc] = useState('');
@@ -25,10 +40,13 @@ export function WithdrawScreen({ balance, onBack }: { balance: number; onBack: (
 
   const amt = Math.round(Number(amount) || 0);
   const min = upi.minWithdraw || 1;
-  const vpa = cleanVpa(upiId);
-  const badVpa = method === 'upi' && vpa.length > 0 && !isValidVpa(vpa);
+  const payout = cleanVpa(handle);
+  const isMobileNo = /^[6-9]\d{9}$/.test(payout);
+  // A plain UPI ID must be name@bank. PhonePe / Google Pay / Paytm accept their mobile number too.
+  const payoutOk = app !== '' && (app === 'upi' ? isValidVpa(payout) : isValidVpa(payout) || isMobileNo);
+  const badPayout = app !== '' && payout.length > 0 && !payoutOk;
   const canSubmit = !busy && amt >= min && (method === 'upi'
-    ? isValidVpa(vpa)
+    ? payoutOk
     : accountName.trim().length > 1 && /^\d{6,20}$/.test(accountNo) && /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(ifsc.trim()));
 
   const submit = async (e: FormEvent) => {
@@ -40,7 +58,9 @@ export function WithdrawScreen({ balance, onBack }: { balance: number; onBack: (
       await api('POST', '/withdrawals', {
         amount: amt,
         method,
-        ...(method === 'upi' ? { upi: vpa } : { accountName: accountName.trim(), accountNo, ifsc: ifsc.trim().toUpperCase() }),
+        ...(method === 'upi'
+          ? { app, upi: payout }
+          : { accountName: accountName.trim(), accountNo, ifsc: ifsc.trim().toUpperCase() }),
       });
       setDone(`Withdraw request sent. ${amountText(amt)} is on hold until the admin processes it.`);
       setAmount('');
@@ -76,20 +96,48 @@ export function WithdrawScreen({ balance, onBack }: { balance: number; onBack: (
         </label>
 
         <div className="seg">
-          <button type="button" className={method === 'upi' ? 'on' : ''} onClick={() => setMethod('upi')}>UPI</button>
+          <button type="button" className={method === 'upi' ? 'on lit' : ''} onClick={() => setMethod('upi')}>UPI</button>
           <button type="button" className={method === 'bank' ? 'on' : ''} onClick={() => setMethod('bank')}>Bank</button>
         </div>
 
         <form onSubmit={submit}>
           {method === 'upi' ? (
-            <label className="field">
-              <input
-                placeholder="Your UPI ID (name@bank)"
-                value={upiId}
-                autoCapitalize="none"
-                onChange={(e) => { setError(''); setDone(''); setUpiId(e.target.value); }}
-              />
-            </label>
+            <>
+              <div className="payout-apps">
+                {PAYOUT_APPS.map((a) => (
+                  <button
+                    type="button"
+                    key={a.id}
+                    className={`payout-app${app === a.id ? ' on' : ''}`}
+                    onClick={() => { setError(''); setDone(''); setApp(a.id); }}
+                  >
+                    <b>{a.label}</b>
+                    <small>{a.hint}</small>
+                  </button>
+                ))}
+              </div>
+
+              {app === ''
+                ? <div className="pay-note">Choose how you want to receive the money.</div>
+                : (
+                  <label className="field">
+                    <input
+                      placeholder={payoutPlaceholder(app)}
+                      value={handle}
+                      autoCapitalize="none"
+                      onChange={(e) => { setError(''); setDone(''); setHandle(e.target.value); }}
+                    />
+                  </label>
+                )}
+
+              {badPayout && (
+                <div className="pay-note warn">
+                  {app === 'upi'
+                    ? 'That UPI ID does not look right. It should look like name@bank.'
+                    : `Enter the 10-digit number linked to your ${appLabel(app)} account, or your ${appLabel(app)} UPI ID.`}
+                </div>
+              )}
+            </>
           ) : (
             <>
               <label className="field">
@@ -104,7 +152,6 @@ export function WithdrawScreen({ balance, onBack }: { balance: number; onBack: (
             </>
           )}
 
-          {badVpa && <div className="pay-note warn">That UPI ID does not look right. It should look like name@bank.</div>}
           {amt > 0 && amt < min && <div className="pay-note warn">Minimum withdrawal is ₹{min}.</div>}
           {amt > balance && <div className="pay-note warn">You only have ₹{balance}.</div>}
 
@@ -141,7 +188,12 @@ export function FundHistoryScreen({ kind, onBack }: { kind: 'deposit' | 'withdra
 
   const rows = !data ? [] : kind === 'deposit'
     ? data.deposits.map((d) => ({ id: d.id, amount: d.amount, date: d.date, status: d.status, note: `${d.utr && d.utr !== '-' ? `UTR ${d.utr}` : 'Add money request'}${d.payer ? ` · from ${d.payer}` : ''}${d.remark ? ` · ${d.remark}` : ''}` }))
-    : data.withdrawals.map((w) => ({ id: w.id, amount: w.amount, date: w.date, status: w.status, note: w.method === 'upi' ? `UPI ${w.upi ?? ''}` : `Bank ${w.accountNo ? `••${w.accountNo.slice(-4)}` : ''}` }));
+    : data.withdrawals.map((w) => ({
+      id: w.id, amount: w.amount, date: w.date, status: w.status,
+      note: w.method === 'upi'
+        ? `${(w.app ?? 'upi') === 'upi' ? 'UPI ID' : appLabel(w.app as PayoutApp)} ${w.upi ?? ''}`
+        : `Bank ${w.accountNo ? `••${w.accountNo.slice(-4)}` : ''}`,
+    }));
 
   return (
     <div className="phone sub money">

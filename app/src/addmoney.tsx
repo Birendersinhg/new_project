@@ -27,8 +27,13 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
   const [notice, setNotice] = useState('');
   // One fund request per payment page: opening it (QR) or tapping pay (UPI) files it once.
   const asked = useRef(false);
-  // Same list for the whole day; moves on at midnight and repeats after two weeks.
-  const topUps = useMemo(() => recentTopUps(), []);
+  // One pair per minute, walking a fixed shuffle of the whole name pool and then starting over.
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000));
+  useEffect(() => {
+    const id = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const topUps = useMemo(() => recentTopUps(), [minute]);
 
   const amt = Math.round(Number(amount) || 0);
   const min = dbUpi.minDeposit || 1;
@@ -123,7 +128,7 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
         <div className="topup-card">
           <span className="topup-head"><TrendingUp size={16} /> Recent top-ups</span>
           {topUps.map((t) => (
-            <div className="topup-row" key={t.name}>
+            <div className="topup-row" key={`${minute}-${t.name}`}>
               <span className="topup-avatar">{t.name[0]}</span>
               <b>{t.name}</b>
               <span className="topup-amt">₹{t.amount}+</span>

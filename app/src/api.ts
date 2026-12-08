@@ -91,6 +91,8 @@ export interface DepositRow {
 /** A withdrawal request; the amount is held from the balance when it is created. */
 export interface WithdrawRow {
   id: number; amount: number; method: 'upi' | 'bank';
+  /** The UPI app that was picked when the request was made. */
+  app: string | null;
   upi: string | null; accountName: string | null; accountNo: string | null; ifsc: string | null;
   status: PaymentStatus; remark: string | null; date: string;
 }

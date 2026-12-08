@@ -6,6 +6,17 @@ import { api, todayIso, useLoad, type AdminMarket, type AdminUser, type BidRepor
 const STATUS_CLASS: Record<string, string> = { pending: 'pending', approved: 'success', paid: 'success', rejected: 'danger' };
 const money = (n: number) => `₹${n}`;
 
+// The payout app a withdrawal was asked for, as the customer picked it in the app.
+const PAYOUT_APP: Record<string, string> = { upi: 'UPI ID', phonepe: 'PhonePe', gpay: 'Google Pay', paytm: 'Paytm', bank: 'Bank' };
+const payoutApp = (r: AdminWithdrawal) => PAYOUT_APP[r.app ?? r.method] ?? (r.method === 'bank' ? 'Bank' : 'UPI ID');
+/** The payout target: the UPI ID / app number, or the bank account. */
+const payoutTarget = (r: AdminWithdrawal) => (r.method === 'upi'
+  ? r.upi ?? ''
+  : `${r.accountName ?? ''} · ${r.accountNo ?? ''} · ${r.ifsc ?? ''}`);
+/** Stored as 'YYYY-MM-DD HH:MM:SS'; the report shows the date and the clock time apart. */
+const datePart = (s: string | null) => (s ? s.slice(0, 10) : '-');
+const timePart = (s: string | null) => (s && s.length > 11 ? s.slice(11, 19) : '-');
+
 /** Fund requests: the customer was shown the QR or the UPI button; the admin checks the bank. */
 export function FundRequest() {
   const toast = useToast();
@@ -151,9 +162,11 @@ export function WithdrawRequest() {
           { h: '#', r: (r) => r.id },
           { h: 'User Name', r: (r) => <b>{r.name} <Link2 size={13} color="var(--muted)" style={{ verticalAlign: -2 }} /></b> },
           { h: 'Mobile', r: (r) => r.mobile },
-          { h: 'Payout Details', r: (r) => (r.method === 'upi' ? `UPI: ${r.upi}` : `Bank: ${r.accountName} · ${r.accountNo} · ${r.ifsc}`) },
+          { h: 'Payment Mode', r: (r) => <b>{payoutApp(r)}</b> },
+          { h: 'Payout Details', r: (r) => <span style={{ wordBreak: 'break-all' }}>{payoutTarget(r)}</span> },
           { h: 'Amount', r: (r) => <span className="amount-minus">₹ {r.amount}</span> },
-          { h: 'Date', r: (r) => r.date },
+          { h: 'Request Date', r: (r) => datePart(r.date) },
+          { h: 'Request Time', r: (r) => <b>{timePart(r.date)}</b> },
           { h: 'Status', r: (r) => <span className={'badge ' + (STATUS_CLASS[r.status] ?? '')}>{r.status}</span> },
           {
             h: 'Action', r: (r) => (
@@ -176,15 +189,19 @@ export function WithdrawRequest() {
             <b>Name:</b><span>{view.name}</span>
             <b>Mobile:</b><span>{view.mobile}</span>
             <b>Amount:</b><span className="amount-minus">{money(view.amount)}</span>
-            <b>Method:</b><span>{view.method === 'upi' ? 'UPI' : 'Bank transfer'}</span>
+            <b>Method:</b><span>{view.method === 'upi' ? `UPI · ${payoutApp(view)}` : 'Bank transfer'}</span>
             {view.method === 'upi'
-              ? <><b>UPI ID:</b><span>{view.upi}</span></>
+              ? <>
+                  <b>{payoutApp(view)} {/^\d{10}$/.test(view.upi ?? '') ? 'number' : 'UPI ID'}:</b>
+                  <span>{view.upi}</span>
+                </>
               : <>
                   <b>Account holder:</b><span>{view.accountName}</span>
                   <b>Account number:</b><span>{view.accountNo}</span>
                   <b>IFSC:</b><span>{view.ifsc}</span>
                 </>}
-            <b>Requested:</b><span>{view.date}</span>
+            <b>Requested:</b><span>{datePart(view.date)} at {timePart(view.date)}</span>
+            <b>Reviewed:</b><span>{view.reviewed ? `${datePart(view.reviewed)} at ${timePart(view.reviewed)}` : '-'}</span>
             <b>Status:</b><span className={'badge ' + (STATUS_CLASS[view.status] ?? '')}>{view.status}</span>
             <b>Wallet now:</b><span>{money(view.balance)}</span>
           </div>
