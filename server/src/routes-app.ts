@@ -4,7 +4,7 @@ import { checkPassword, hashPassword, newToken } from './auth.ts';
 import { changeBalance, db, getSetting, tx } from './db.ts';
 import { OPEN_ONLY, SLOT_GAMES, canonicalNumber, gameKind, getRates, getSlotRates, slotMinutes, slotsOf, type SlotKind } from './game.ts';
 import { HttpError, int, mobileOf, requireAuth, route, str } from './http.ts';
-import { clock, isValidDate, isoDate, minutesOf, nowMinutes, to12h } from './time.ts';
+import { clock, isValidDate, isoDate, minutesOf, nowMinutes, stampNow, to12h } from './time.ts';
 
 const DAY = 86_400_000;
 const SESSION_DAYS = 30;
@@ -353,9 +353,12 @@ route('POST', '/api/payments/upi', (ctx) => {
   const utr = typedUtr || '-';
   const typedPayer = String(ctx.body.payer ?? '').trim();
   const payer = typedPayer ? payerOf(typedPayer) : null;
-  const row = db.prepare('INSERT INTO upi_payments (user_id, amount, utr, payer) VALUES (?, ?, ?, ?) RETURNING id')
-    .get(user.id, amount, utr, payer) as { id: number };
-  return { id: row.id, amount, utr, payer, status: 'pending' };
+  // The time is written here, at the moment the customer taps PAY NOW / the QR page opens, so the
+  // admin sees the exact request time instead of whatever the database default happened to be.
+  const filedAt = stampNow();
+  const row = db.prepare('INSERT INTO upi_payments (user_id, amount, utr, payer, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id')
+    .get(user.id, amount, utr, payer, filedAt) as { id: number };
+  return { id: row.id, amount, utr, payer, status: 'pending', at: filedAt };
 });
 
 route('GET', '/api/payments/mine', (ctx) => {
@@ -403,16 +406,18 @@ route('POST', '/api/withdrawals', (ctx) => {
   }
 
   return tx(() => {
-    const row = db.prepare(`INSERT INTO withdraw_requests (user_id, amount, method, payout_app, upi, account_name, account_no, ifsc)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .get(user.id, amount, method, method === 'upi' ? pickedApp : 'bank', upiId, accountName, accountNo, ifsc) as { id: number };
+    // Same rule as a fund request: the exact Indian time of the tap, not the host's timezone.
+    const askedAt = stampNow();
+    const row = db.prepare(`INSERT INTO withdraw_requests (user_id, amount, method, payout_app, upi, account_name, account_no, ifsc, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .get(user.id, amount, method, method === 'upi' ? pickedApp : 'bank', upiId, accountName, accountNo, ifsc, askedAt) as { id: number };
     let balance: number;
     try {
       balance = changeBalance(user.id, -amount, `Withdraw request #${row.id}`);
     } catch {
       throw new HttpError(400, 'You do not have enough balance');
     }
-    return { id: row.id, amount, balance, status: 'pending', app: method === 'upi' ? pickedApp : 'bank' };
+    return { id: row.id, amount, balance, status: 'pending', at: askedAt, app: method === 'upi' ? pickedApp : 'bank' };
   });
 });
 
