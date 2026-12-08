@@ -1,0 +1,8 @@
+/* Recent top-ups feed on the Add Money screen. Decorative: the names are generated, not real users. */
+.topup-card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #fff; }
+.topup-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #9e9e9e; }
+.topup-head svg { color: #2e9e4f; flex: none; }
+.topup-row { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.topup-row b { font-weight: 600; color: #333; }
+.topup-avatar { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: #e8f5e9; color: #2e7d32; font-size: 14px; font-weight: 700; }
+.topup-amt { margin-left: auto; font-weight: 700; color: #2e9e4f; }
