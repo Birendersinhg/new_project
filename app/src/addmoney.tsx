@@ -4,12 +4,14 @@
 // shows — only the QR code, or only a button that opens a UPI app. Neither can confirm a payment,
 // so opening the QR page or tapping the pay button files a fund request: the admin checks their
 // bank and approving it credits the wallet. No UTR or payer details are asked for.
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Download, IndianRupee, QrCode, ShieldCheck, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Download, IndianRupee, QrCode, ShieldCheck, TrendingUp, X } from 'lucide-react';
 import { PageHeader } from './screens';
 import { useAppData } from './appdata';
 import { api } from './api';
 import { amountText, paymentRef, upiLink } from './upi';
+import { recentTopUps } from './recentTopups';
+import './topups.css';
 
 const QUICK = [300, 500, 1000, 2000];
 
@@ -25,6 +27,8 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
   const [notice, setNotice] = useState('');
   // One fund request per payment page: opening it (QR) or tapping pay (UPI) files it once.
   const asked = useRef(false);
+  // Same list for the whole day; moves on at midnight and repeats after two weeks.
+  const topUps = useMemo(() => recentTopUps(), []);
 
   const amt = Math.round(Number(amount) || 0);
   const min = dbUpi.minDeposit || 1;
@@ -114,6 +118,17 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
           <ul>
             {trust.items.map((t, i) => <li key={i}><span className="trust-ic"><ShieldCheck size={15} /></span>{t}</li>)}
           </ul>
+        </div>
+
+        <div className="topup-card">
+          <span className="topup-head"><TrendingUp size={16} /> Recent top-ups</span>
+          {topUps.map((t) => (
+            <div className="topup-row" key={t.name}>
+              <span className="topup-avatar">{t.name[0]}</span>
+              <b>{t.name}</b>
+              <span className="topup-amt">₹{t.amount}+</span>
+            </div>
+          ))}
         </div>
 
         {!dbUpi.enabled ? (
