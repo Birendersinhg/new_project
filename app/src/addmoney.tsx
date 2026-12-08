@@ -27,8 +27,13 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
   const [notice, setNotice] = useState('');
   // One fund request per payment page: opening it (QR) or tapping pay (UPI) files it once.
   const asked = useRef(false);
-  // Same list for the whole day; moves on at midnight and repeats after two weeks.
-  const topUps = useMemo(() => recentTopUps(), []);
+  // One pair per minute, walking a fixed shuffle of the whole name pool and then starting over.
+  const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000));
+  useEffect(() => {
+    const id = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const topUps = useMemo(() => recentTopUps(), [minute]);
 
   const amt = Math.round(Number(amount) || 0);
   const min = dbUpi.minDeposit || 1;
@@ -56,37 +61,6 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
     await fileRequest();
     window.location.href = href;
   };
-
-  // The QR carries the exact amount the customer typed, so it is built for each payment.
-  useEffect(() => {
-    if (stage !== 'pay' || dbUpi.type !== 'qr' || !ready) { setQr(''); return; }
-    let alive = true;
-    (async () => {
-      try {
-        const mod = (await import('qrcode')) as unknown as {
-          toDataURL?: (text: string, opts?: unknown) => Promise<string>;
-          default?: { toDataURL: (text: string, opts?: unknown) => Promise<string> };
-        };
-        const toDataURL = mod.toDataURL ?? mod.default?.toDataURL;
-        if (!toDataURL) return;
-        const url = await toDataURL(upiLink(pay, 'any'), { width: 520, margin: 1 });
-        if (alive) setQr(url);
-      } catch {
-        if (alive) setQr('');
-      }
-    })();
-    return () => { alive = false; };
-    // pay changes on every render; the values below are what the QR actually depends on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, dbUpi.type, ready, amt]);
-
-  // A QR payment has nothing to tap, so opening the QR page is the claim itself.
-  useEffect(() => {
-    if (stage !== 'pay' || dbUpi.type !== 'qr' || !ready) return;
-    void fileRequest();
-    // fileRequest files once per payment page; these are the values it depends on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, dbUpi.type, ready, amt]);
 
   const open = () => {
     setError('');
@@ -123,7 +97,7 @@ export function AddMoneyScreen({ balance, onBack }: { balance: number; onBack: (
         <div className="topup-card">
           <span className="topup-head"><TrendingUp size={16} /> Recent top-ups</span>
           {topUps.map((t) => (
-            <div className="topup-row" key={t.name}>
+            <div className="topup-row" key={`${minute}-${t.name}`}>
               <span className="topup-avatar">{t.name[0]}</span>
               <b>{t.name}</b>
               <span className="topup-amt">₹{t.amount}+</span>
