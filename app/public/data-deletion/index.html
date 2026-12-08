@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Request Account & Data Deletion - Bharat Official</title>
+<title>Request Account &amp; Data Deletion - Bharat Official</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:18px 14px;background:#f7f9fc;color:#263244;font-family:Arial,sans-serif;line-height:1.65}
@@ -32,8 +32,14 @@ a{color:#1596bd;overflow-wrap:anywhere}
 <p>You can request permanent deletion of your <strong>Bharat Official</strong> account and associated personal data using the form below.</p>
 
 <form id="deletionForm">
-<label for="account">Registered Email Address or Username *</label>
-<input id="account" type="text" required placeholder="Enter your registered email or username">
+<label for="mobile">Registered Mobile Number *</label>
+<input id="mobile" type="tel" required inputmode="numeric" autocomplete="tel" pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="Enter your registered 10-digit mobile number" title="Enter a valid 10-digit Indian mobile number">
+
+<label for="name">Full Name *</label>
+<input id="name" type="text" required autocomplete="name" placeholder="Enter your registered full name">
+
+<label for="email">Contact Email Address (Optional)</label>
+<input id="email" type="email" autocomplete="email" placeholder="Enter your email address">
 
 <label for="reason">Reason for Deletion (Optional)</label>
 <textarea id="reason" placeholder="Optional feedback"></textarea>
@@ -41,7 +47,7 @@ a{color:#1596bd;overflow-wrap:anywhere}
 <button type="submit">Submit Data Deletion Request</button>
 </form>
 
-<p class="note">Submitting the form will open an email with your deletion request prepared. You must send that email to submit your request.</p>
+<p class="note">Submitting the form will open an email with your deletion request prepared. Please review and send that email to submit your request.</p>
 
 <h2>What Data Will Be Deleted?</h2>
 <ul>
@@ -65,14 +71,26 @@ a{color:#1596bd;overflow-wrap:anywhere}
 <script>
 document.getElementById("deletionForm").addEventListener("submit",function(e){
 e.preventDefault();
-const account=document.getElementById("account").value.trim();
+
+const mobile=document.getElementById("mobile").value.trim();
+const name=document.getElementById("name").value.trim();
+const email=document.getElementById("email").value.trim();
 const reason=document.getElementById("reason").value.trim();
+
 const subject="Bharat Official - Account & Data Deletion Request";
-const body="Hello Bharat Official Support,\n\nI request permanent deletion of my Bharat Official account and associated personal data.\n\nRegistered email or username: "+account+"\nReason: "+(reason||"Not provided")+"\n\nThank you.";
-window.location.href="mailto:hero32487@gmail.com?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+
+const body=
+"Hello Bharat Official Support,\n\n"+
+"I request permanent deletion of my Bharat Official account and associated personal data.\n\n"+
+"Registered Mobile Number: "+mobile+"\n"+
+"Full Name: "+name+"\n"+
+"Contact Email Address: "+(email||"Not provided")+"\n"+
+"Reason for Deletion: "+(reason||"Not provided")+"\n\n"+
+"Thank you.";
+
+window.location.href="mailto:hero32487@gmail.com?subject="+
+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
 });
 </script>
 </body>
 </html>
-
-
