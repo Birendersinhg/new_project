@@ -4,6 +4,7 @@ import { seed } from './db.ts';
 import { handle, route } from './http.ts';
 import './routes-app.ts';
 import './routes-admin.ts';
+import './routes-admin-bids.ts';
 import './routes-auto-deposit.ts';
 
 seed();
