@@ -1,4 +1,5 @@
 // Endpoints used by the admin dashboard. Every route except login requires an admin session.
+import { randomInt } from 'node:crypto';
 import { ankOf, normalizePana, panaKind } from '../../app/src/matka.ts';
 import { cleanVpa, isValidVpa } from '../../app/src/upi.ts';
 import { checkPassword, hashPassword } from './auth.ts';
@@ -104,13 +105,22 @@ route('POST', '/api/admin/users/:id/wallet', (ctx) => {
   });
 });
 
+/** 8 characters without look-alikes (no 0/O, 1/l/I), so it is easy to read out to the user. */
+const SIMPLE = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const generatePassword = () => Array.from({ length: 8 }, () => SIMPLE[randomInt(SIMPLE.length)]).join('');
+
+// Sets a new password for the user: the one typed in, or a random one when `generate` is true.
+// The random password is returned once so the admin can pass it on; it is not stored readable.
 route('POST', '/api/admin/users/:id/password', (ctx) => {
   admin(ctx);
   const id = int(ctx.params.id, 'User');
-  const password = str(ctx.body.password, 'Password', 100);
+  const generate = ctx.body.generate === true;
+  const password = generate ? generatePassword() : str(ctx.body.password, 'Password', 100);
   if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
+  if (!db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)) throw new HttpError(404, 'User not found');
   db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(password), id);
   db.prepare("DELETE FROM sessions WHERE kind = 'user' AND subject_id = ?").run(id);
+  return generate ? { password } : { ok: true };
 });
 
 // ---------- markets (Game Name) ----------

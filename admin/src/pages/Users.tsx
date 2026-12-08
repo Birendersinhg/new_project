@@ -58,6 +58,7 @@ export function UserDetails({ go, params }: { go: Go; params: PageParams }) {
   const [amount, setAmount] = useState('');
   const [remark, setRemark] = useState('');
   const [password, setPassword] = useState('');
+  const [generated, setGenerated] = useState('');
   const [tab, setTab] = useState('wallet');
 
   // Runs a change, shows the result, and reloads the user. Returns true on success.
@@ -152,6 +153,26 @@ export function UserDetails({ go, params }: { go: Go; params: PageParams }) {
               if (await run(() => api('POST', `/admin/users/${user.id}/password`, { password }), 'Password updated')) setPassword('');
             }}>Update Password</button>
           </div>
+          <button className="btn light" style={{ marginTop: 12 }} onClick={async () => {
+            if (!confirm(`Create a new random password for ${user.name}? Their old password stops working and they are logged out of all devices.`)) return;
+            try {
+              const r = await api<{ password: string }>('POST', `/admin/users/${user.id}/password`, { generate: true });
+              setGenerated(r.password);
+              toast('New password created');
+            } catch (err) {
+              toast((err as Error).message);
+            }
+          }}>Generate New Password</button>
+          {generated && (
+            <div className="pw-box" style={{ marginTop: 12 }}>
+              <div style={{ fontSize: '.82rem', color: 'var(--muted)' }}>New password for {user.name}. Give it to the user now; it is shown only once and is not saved anywhere readable.</div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 8 }}>
+                <b style={{ fontSize: '1.3rem', letterSpacing: 2, fontFamily: 'monospace' }}>{generated}</b>
+                <button className="btn light xs" onClick={() => { navigator.clipboard?.writeText(generated).then(() => toast('Copied'), () => toast('Could not copy')); }}>Copy</button>
+                <button className="btn light xs" onClick={() => setGenerated('')}>Hide</button>
+              </div>
+            </div>
+          )}
         </Card>
 
         <Card>

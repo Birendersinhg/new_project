@@ -47,7 +47,7 @@ export function SlotsScreen({ kind, onBack, onPick }: SlotsProps) {
           <button key={s.slot} className="bh-row slot-row" onClick={() => (s.open ? onPick(s.slot, data.games) : setClosed(s.slot))}>
             <div className="bh-top">
               <b>{s.slot}</b>
-              <span className={`bh-status ${s.open ? 'won' : 'reverted'}`}>{t(s.open ? 'Open' : 'Closed')}</span>
+              <span className={`bh-status ${s.open ? 'won' : 'reverted'}`}>{t(s.open ? 'Play' : 'Closed')}</span>
             </div>
             <div className="bh-mid">
               <span>{t("Today's result")}</span>

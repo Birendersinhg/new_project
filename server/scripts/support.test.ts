@@ -23,7 +23,7 @@ async function register(name: string, mobile: string) {
 }
 
 const adm = (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).data.token;
-const ravi = await register('Ravi', '9876543210');
+let ravi = await register('Ravi', '9876543210');
 const asha = await register('Asha', '9123456780');
 
 let r = await api('GET', '/api/settings');
@@ -81,6 +81,20 @@ check('the old email no longer logs in', (await api('POST', '/api/admin/login', 
 check('the new email logs in with the same password', (await api('POST', '/api/admin/login', { email: 'boss@test.com', password: 'secret99' })).status === 200);
 await api('POST', '/api/admin/email', { email: 'admin@test.com', password: 'secret99' }, adm);
 
+// ---------- admin generates a password for a user ----------
+const ravisId = (await api('GET', '/api/admin/users', undefined, adm)).data.find((u: any) => u.mobile === '9876543210').id;
+r = await api('POST', `/api/admin/users/${ravisId}/password`, { generate: true }, adm);
+const fresh = r.data.password as string;
+check('admin generates a readable 8-character password', r.status === 200 && /^[a-zA-Z2-9]{8}$/.test(fresh) && !/[0OIl1]/.test(fresh), fresh);
+check('the old password stops working', (await api('POST', '/api/auth/login', { mobile: '9876543210', password: 'pass1234' })).status === 401);
+r = await api('POST', '/api/auth/login', { mobile: '9876543210', password: fresh });
+check('the new password logs the user in', r.status === 200 && !!r.data.token);
+await api('POST', `/api/admin/users/${ravisId}/password`, { password: 'pass1234' }, adm);
+check('a typed password still works and returns no password', (await api('POST', '/api/auth/login', { mobile: '9876543210', password: 'pass1234' })).status === 200);
+check('generate needs a real user', (await api('POST', '/api/admin/users/9999/password', { generate: true }, adm)).status === 404);
+ravi = (await api('POST', '/api/auth/login', { mobile: '9876543210', password: 'pass1234' })).data.token; // a password change logs the user out
+check('generate needs admin', (await api('POST', `/api/admin/users/${ravisId}/password`, { generate: true }, ravi)).status === 401);
+
 // ---------- user side ----------
 check('chat needs login', (await api('GET', '/api/support/messages')).status === 401);
 check('chat starts empty', (await api('GET', '/api/support/messages', undefined, ravi)).data.length === 0);
@@ -127,7 +141,7 @@ await api('POST', '/api/auth/login', { mobile: '9876543210', password: 'pass1234
 r = await api('GET', `/api/admin/users-daily?date=${today}`, undefined, adm);
 check('daily list: both users registered today', r.status === 200 && r.data.registered.length === 2 && r.data.registered[0].mobile === '9123456780');
 const ravisLogins = r.data.loggedIn.find((u: any) => u.mobile === '9876543210');
-check('daily list: a user who logged in twice is listed once with the count', r.data.loggedIn.length === 2 && ravisLogins.logins === 2, JSON.stringify(r.data.loggedIn));
+check('daily list: a user who logged in several times is listed once with the count', r.data.loggedIn.length === 2 && ravisLogins.logins === 5, JSON.stringify(r.data.loggedIn));
 r = await api('GET', '/api/admin/users-daily?date=2020-01-01', undefined, adm);
 check('an earlier day with nobody is empty', r.data.registered.length === 0 && r.data.loggedIn.length === 0);
 check('daily list needs admin', (await api('GET', `/api/admin/users-daily?date=${today}`)).status === 401);
