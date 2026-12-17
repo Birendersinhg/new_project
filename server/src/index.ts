@@ -11,7 +11,7 @@ seed();
 
 // Opening the API in a browser shows that it is up and where the real pages are.
 const status = () => ({
-  status: 'Bharat Official API is running',
+  status: 'Rajan567 API is running',
   app: 'http://localhost:5174',
   admin: 'http://localhost:5180',
 });

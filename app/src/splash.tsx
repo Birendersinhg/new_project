@@ -1,19 +1,18 @@
-// The first screen: the app name on a white page for a moment, then the login / home screen.
+// The first screen: the Rajan567 logo on a white page for a moment, then the login / home screen.
 import { useEffect, useState, type ReactNode } from 'react';
 
-export const DEFAULT_APP_NAME = 'Bharat Official';
+export const DEFAULT_APP_NAME = 'Rajan567';
+const LEGACY_APP_NAME = 'Bharat Official';
 export const APP_NAME_KEY = 'app_name';
 
-export const cachedAppName = () => { try { return localStorage.getItem(APP_NAME_KEY) || DEFAULT_APP_NAME; } catch { return DEFAULT_APP_NAME; } };
+export const cachedAppName = () => { try { const n = localStorage.getItem(APP_NAME_KEY); return !n || n === LEGACY_APP_NAME ? DEFAULT_APP_NAME : n; } catch { return DEFAULT_APP_NAME; } };
 
 const SHOW_MS = 1800;
 
-/** The name is shown as one word: the first word in orange, the rest in green. */
 export function Splash() {
-  const [first, ...rest] = cachedAppName().trim().split(/\s+/);
   return (
     <div className="splash">
-      <div className="splash-logo"><span>{first}</span>{rest.length > 0 && <span className="g">{rest.join('')}</span>}</div>
+      <img className="splash-img" src="/rajan567-logo.jpg" alt={DEFAULT_APP_NAME} />
     </div>
   );
 }

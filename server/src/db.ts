@@ -290,7 +290,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   maintenance_on: '0',
   maintenance_msg: 'Our app is under maintenance. We will be back very soon.',
   // Name shown at the top of the app.
-  app_name: 'Bharat Official',
+  app_name: 'Rajan567',
   ticker: 'PLAY FOR FUN - FREE POINTS ONLY, NO REAL MONEY',
   contact_phone: '+91 00000 00000',
   whatsapp: '9928821585',

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.smartbharatquiz.bharatofficial',
-  appName: 'Bharat Official',
+  appName: 'Rajan567',
   webDir: 'dist',
   plugins: {
     // Capacitor's bundled SystemBars plugin owns the Android window insets. In "css" mode it

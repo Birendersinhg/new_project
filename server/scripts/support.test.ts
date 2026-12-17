@@ -33,13 +33,13 @@ check('admin changes the WhatsApp number', r.status === 200 && (await api('GET',
 await api('PUT', '/api/admin/settings', { whatsapp: '9928821585' }, adm);
 
 // ---------- app name ----------
-check('app name defaults to Bharat Official', (await api('GET', '/api/settings')).data.appName === 'Bharat Official');
+check('app name defaults to Rajan567', (await api('GET', '/api/settings')).data.appName === 'Rajan567');
 r = await api('PUT', '/api/admin/settings', { app_name: '  Royal Play ' }, adm);
 check('admin renames the app', r.status === 200 && (await api('GET', '/api/settings')).data.appName === 'Royal Play');
 check('empty app name rejected', (await api('PUT', '/api/admin/settings', { app_name: '   ' }, adm)).status === 400);
 check('too long app name rejected', (await api('PUT', '/api/admin/settings', { app_name: 'x'.repeat(31) }, adm)).status === 400);
 check('a rejected name leaves the old one', (await api('GET', '/api/settings')).data.appName === 'Royal Play');
-await api('PUT', '/api/admin/settings', { app_name: 'Bharat Official' }, adm);
+await api('PUT', '/api/admin/settings', { app_name: 'Rajan567' }, adm);
 
 // ---------- maintenance notice ----------
 let maint = (await api('GET', '/api/settings')).data.maintenance;
