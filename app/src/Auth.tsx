@@ -5,7 +5,7 @@ import { api } from './api';
 import { useT } from './i18n';
 import { setTheme } from './theme';
 import { MaintenanceScreen } from './maintenance';
-import { cachedAppName } from './splash';
+import { cachedAppName, brand } from './splash';
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & { icon: LucideIcon };
 
@@ -27,7 +27,7 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
   const [appName, setAppName] = useState(cachedAppName);
   const [maintenance, setMaintenance] = useState<{ on: boolean; message: string } | null>(null);
   const loadPublic = () => api<{ appName: string; maintenance?: { on: boolean; message: string }; theme?: Parameters<typeof setTheme>[0] }>('GET', '/settings')
-    .then((s) => { if (s.appName) setAppName(s.appName); if (s.theme) setTheme(s.theme); setMaintenance(s.maintenance ?? null); })
+    .then((s) => { if (s.appName) setAppName(brand(s.appName)); if (s.theme) setTheme(s.theme); setMaintenance(s.maintenance ?? null); })
     .catch(() => {});
   useEffect(() => { loadPublic(); }, []);
   const [mode, setMode] = useState<Mode>('register');
@@ -98,7 +98,8 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
   return (
     <div className="phone auth">
       <div className="auth-hero">
-        <h1>{appName}</h1>
+        <h1>{appName}</h1>
+
       </div>
 
       <div className="auth-card">

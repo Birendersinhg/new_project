@@ -1,4 +1,4 @@
-package com.smartbharatquiz.bharatofficial;
+package com.gumv.rajan567apps;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

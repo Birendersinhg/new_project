@@ -9,7 +9,7 @@ import { api, getToken, setToken, setUnauthorizedHandler, type Me, type PublicSe
 import { AppDataContext, useAppData, type AppData } from './appdata';
 import type { Go, LucideIcon, View } from './types';
 import Auth from './Auth';
-import { APP_NAME_KEY } from './splash';
+import { APP_NAME_KEY, brand } from './splash';
 import Drawer from './Drawer';
 import {
   BidsScreen, FundsScreen, NotificationsScreen, PlaceholderScreen, SupportModal,
@@ -232,7 +232,7 @@ export default function App() {
         api<Me>('GET', '/me'),
       ]);
       setMarkets(m);
-      setSettings(s);
+      setSettings({ ...s, appName: brand(s.appName) });
       setMe(u);
       setTick((n) => n + 1);
       setLoadError('');

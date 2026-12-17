@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Rajan567</string>
     <string name="title_activity_main">Rajan567</string>
-    <string name="package_name">com.smartbharatquiz.bharatofficial</string>
-    <string name="custom_url_scheme">com.smartbharatquiz.bharatofficial</string>
+    <string name="package_name">com.gumv.rajan567apps</string>
+    <string name="custom_url_scheme">com.gumv.rajan567apps</string>
 </resources>
