@@ -41,19 +41,16 @@ const LIVE_VALUES: Record<string, TextSetting> = {
 export function AutoActive() {
   const toast = useToast();
   const { data, error, reload } = useLoad<AdminSettings>('/admin/settings');
-  const [mode, setMode] = useState<'gaming' | 'quiz' | null>(null);
-  const [timer, setTimer] = useState<string | null>(null);
+  const [mode, setMode] = useState<'gaming' | 'results' | null>(null);
   const [saving, setSaving] = useState(false);
   const current = mode ?? data?.app_mode ?? 'gaming';
-  const currentTimer = timer ?? data?.quiz_timer ?? '20';
 
   const save = async () => {
     setSaving(true);
     try {
-      await api('PUT', '/admin/settings', { app_mode: current, quiz_timer: currentTimer });
-      toast(current === 'quiz' ? 'Quiz App Mode is live for every user' : 'Gaming Mode is live for every user');
+      await api('PUT', '/admin/settings', { app_mode: current });
+      toast(current === 'results' ? 'Results Only Mode is live for every user' : 'Gaming Mode is live for every user');
       setMode(null);
-      setTimer(null);
       reload();
     } catch (err) {
       toast((err as Error).message);
@@ -67,14 +64,14 @@ export function AutoActive() {
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.3rem', color: 'var(--heading)' }}>Auto Active Mode Configuration</h2>
-          <div style={{ color: 'var(--muted)', fontSize: '.85rem', marginTop: 4 }}>Choose what the user app shows after login: the gaming app or the quiz app.</div>
+          <div style={{ color: 'var(--muted)', fontSize: '.85rem', marginTop: 4 }}>Choose what the user app shows after login: the gaming app or results only.</div>
         </div>
         <div className="crumbs">Dashboard / <span style={{ fontWeight: 600 }}>Auto Active</span></div>
       </div>
       <Card style={{ maxWidth: 720 }}>
         <div className="section-title" style={{ marginBottom: 22 }}>
           <div className="ic" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', width: 42, height: 42 }}><Zap size={20} /></div>
-          <div><h5>Auto Active Mode Status</h5><small>{error || (data ? `Currently live: ${data.app_mode === 'quiz' ? 'Quiz App Mode' : 'Gaming Mode'}` : 'Loading current mode...')}</small></div>
+          <div><h5>Auto Active Mode Status</h5><small>{error || (data ? `Currently live: ${data.app_mode === 'results' ? 'Results Only Mode' : 'Gaming Mode'}` : 'Loading current mode...')}</small></div>
         </div>
         <label className={'radio-card' + (current === 'gaming' ? ' on' : '')} onClick={() => setMode('gaming')}>
           <input type="radio" name="app_mode" checked={current === 'gaming'} onChange={() => setMode('gaming')} />
@@ -83,23 +80,16 @@ export function AutoActive() {
             <p>Users see the gaming dashboard with markets, live bidding and the wallet system after login.</p>
           </div>
         </label>
-        <label className={'radio-card' + (current === 'quiz' ? ' on' : '')} onClick={() => setMode('quiz')}>
-          <input type="radio" name="app_mode" checked={current === 'quiz'} onChange={() => setMode('quiz')} />
+        <label className={'radio-card' + (current === 'results' ? ' on' : '')} onClick={() => setMode('results')}>
+          <input type="radio" name="app_mode" checked={current === 'results'} onChange={() => setMode('results')} />
           <div>
-            <h6 style={{ color: '#9a3412' }}>OFF - Quiz App Mode <span className="chip" style={{ background: '#ffedd5', color: '#9a3412' }}>Quiz &amp; Q&amp;A Display</span></h6>
-            <p>Users see the quiz app instead of the gaming dashboard: 6 subjects, 3 difficulty levels, 5 questions per level, a timer and a final score.</p>
+            <h6 style={{ color: '#9a3412' }}>OFF - Results Only Mode <span className="chip" style={{ background: '#ffedd5', color: '#9a3412' }}>Results &amp; Chart Display</span></h6>
+            <p>Users see market names, timings and declared results plus the Matka chart, instead of the gaming dashboard.</p>
           </div>
         </label>
-        <Field label="Time per quiz question" style={{ maxWidth: 320, marginTop: 6 }}>
-          <select className="select" value={currentTimer} disabled={!data} onChange={(e) => setTimer(e.target.value)}>
-            <option value="20">20 seconds</option>
-            <option value="25">25 seconds</option>
-            <option value="30">30 seconds</option>
-          </select>
-        </Field>
         <div className="hint" style={{ marginBottom: 12 }}>
           The app checks this setting every 10 seconds, so open apps switch mode automatically without logging out. Saved with one click.
-          <br />Separately, marking a single user inactive in User Management always switches that user to Quiz App Mode.
+          <br />Separately, marking a single user inactive in User Management always switches that user to Results Only Mode.
         </div>
         <button className="btn" disabled={!data || saving} style={{ padding: '12px 28px', boxShadow: '0 4px 12px rgba(0,0,0,.15)' }} onClick={save}>
           {saving ? 'Saving...' : 'Save Auto Active Settings'}

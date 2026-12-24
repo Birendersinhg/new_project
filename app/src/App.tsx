@@ -317,7 +317,7 @@ export default function App() {
   useEffect(() => { if (settings?.theme) setTheme(settings.theme); }, [settings?.theme.start, settings?.theme.end, settings?.theme.accent, settings?.theme.bg, settings?.theme.chart]);
 
   // Results-only mode (Active Mode off) uses the light blue of its header on every screen.
-  const resultsMode = me?.mode === 'quiz';
+  const resultsMode = !!me && me.mode !== 'gaming';
   useEffect(() => { document.body.classList.toggle('results-mode', resultsMode); return () => document.body.classList.remove('results-mode'); }, [resultsMode]);
 
   // The browser tab title and the login screen use the name the admin set.
@@ -369,7 +369,7 @@ export default function App() {
   const logout = () => { api('POST', '/auth/logout').catch(() => { }); signOut(); };
 
   // Active Mode off (set by the admin, globally or for this account): results and the Matka chart only.
-  const resultsOnly = me.mode === 'quiz';
+  const resultsOnly = me.mode !== 'gaming'; // fail closed: anything but an explicit 'gaming' from the server shows results only
 
   let screen;
   if (resultsOnly) {

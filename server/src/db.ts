@@ -228,7 +228,7 @@ const userCols = db.prepare('PRAGMA table_info(users)').all() as { name: string 
 if (!userCols.some((c) => c.name === 'force_active')) db.exec('ALTER TABLE users ADD COLUMN force_active INTEGER NOT NULL DEFAULT 0');
 
 /** The users column that says whether an account is active right now: `force_active` while Auto Active is off, `active` otherwise. */
-export const activeColumn = (): 'active' | 'force_active' => (getSetting('app_mode') === 'quiz' ? 'force_active' : 'active');
+export const activeColumn = (): 'active' | 'force_active' => (getSetting('app_mode') === 'results' ? 'force_active' : 'active');
 
 // Databases created before the payer column existed need it added once.
 const paymentCols = db.prepare('PRAGMA table_info(upi_payments)').all() as { name: string }[];
@@ -315,10 +315,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   text_game: 'Check the number and points before you place a bid. Placed bids cannot be changed.',
   // Home screen banner images: [{ url, order }].
   sliders: '[]',
-  // What the user app shows after login: 'gaming' (matka) or 'quiz' (quiz app mode).
+  // What the user app shows after login: 'gaming' (matka) or 'results' (results-only, no betting).
   app_mode: 'gaming',
-  // Seconds allowed per quiz question (20, 25 or 30).
-  quiz_timer: '20',
   // Win amount for every 10 points played on Starline and Jackpot.
   slot_rates: JSON.stringify({ starSingle: 95, starSp: 1500, starDp: 3000, starTp: 7000, jackpotJodi: 950 }),
   // Win amount for every 10 points played.
@@ -367,6 +365,11 @@ const DEFAULT_MARKETS: [string, string, string][] = [
 export function seed() {
   const insertSetting = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insertSetting.run(k, v);
+
+  // Renamed mode value from an earlier build: carries an existing deployment's choice forward.
+  db.prepare("UPDATE settings SET value = 'results' WHERE key = 'app_mode' AND value = 'quiz'").run();
+  // The timer setting was for a quiz feature the app never had; drop the leftover row.
+  db.prepare("DELETE FROM settings WHERE key = 'quiz_timer'").run();
 
   const { n } = db.prepare('SELECT COUNT(*) AS n FROM markets').get() as { n: number };
   if (!n) {

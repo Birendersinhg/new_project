@@ -4,6 +4,8 @@ const config: CapacitorConfig = {
   appId: 'com.gumv.rajan567apps',
   appName: 'Shivam365',
   webDir: 'dist',
+  server: { androidScheme: 'https', cleartext: false },
+  android: { allowMixedContent: false, webContentsDebuggingEnabled: false },
   plugins: {
     // Capacitor's bundled SystemBars plugin owns the Android window insets. In "css" mode it
     // publishes the real status/navigation bar insets as --safe-area-inset-* CSS variables, and

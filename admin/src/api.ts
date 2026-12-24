@@ -111,7 +111,7 @@ export interface AdminSettings {
   maintenance_on: string; maintenance_msg: string; app_name: string; theme_start: string; theme_end: string; theme_accent: string; theme_bg: string; theme_chart: string; ticker: string; contact_phone: string; whatsapp: string; min_bid: string; max_bid: string; welcome_bonus: string;
   how_to_play: string; notice_board: string;
   text_home: string; text_rates: string; text_timetable: string; text_support: string; text_game: string; rates: Rates; sliders: Slider[];
-  app_mode: 'gaming' | 'quiz'; quiz_timer: string;
+  app_mode: 'gaming' | 'results';
   /** The payee's mobile number; the app builds the UPI address from it. */
   pay_mobile: string;
   /** UPI payee used by the app to build payment links. */

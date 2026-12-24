@@ -45,8 +45,8 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
 
 export interface Me {
   id: number; name: string; mobile: string; balance: number; betting: boolean; active: boolean;
-  /** 'quiz' (results only) when the admin switched Active Mode off globally or marked this account inactive. */
-  mode: 'gaming' | 'quiz';
+  /** 'results' (results only) when the admin switched Active Mode off globally or marked this account inactive. */
+  mode: 'gaming' | 'results';
 }
 export interface Rates { single: number; jodi: number; sp: number; dp: number; tp: number; half: number; full: number }
 
@@ -70,9 +70,7 @@ export interface PublicSettings {
   /** Short admin-written messages for individual screens; empty means hidden. */
   texts: { home: string; rates: string; timetable: string; support: string; game: string };
   /** What the app shows after login; switched by the admin from Auto Active. */
-  mode: 'gaming' | 'quiz';
-  /** Seconds allowed per quiz question. */
-  quizTimer: number;
+  mode: 'gaming' | 'results';
   /** Where to send UPI payments. */
   upi: UpiConfig;
   /** Trust and security reassurance lines shown on the Add Money page. */

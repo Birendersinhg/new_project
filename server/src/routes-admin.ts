@@ -89,7 +89,7 @@ route('PATCH', '/api/admin/users/:id', (ctx) => {
     const col = key === 'active' ? activeColumn() : key;
     if (typeof ctx.body[key] === 'boolean') db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).run(ctx.body[key] ? 1 : 0, id);
   }
-  // Inactive users stay signed in; their app switches to Quiz App Mode instead.
+  // Inactive users stay signed in; their app switches to results-only mode instead.
 });
 
 route('POST', '/api/admin/users/:id/wallet', (ctx) => {
@@ -233,7 +233,7 @@ route('GET', '/api/admin/bids', (ctx) => {
 });
 
 // ---------- settings ----------
-const EDITABLE = ['maintenance_on', 'maintenance_msg', 'app_name', 'theme_start', 'theme_end', 'theme_accent', 'theme_bg', 'theme_chart', 'ticker', 'contact_phone', 'whatsapp', 'min_bid', 'max_bid', 'welcome_bonus', 'how_to_play', 'notice_board', 'text_home', 'text_rates', 'text_timetable', 'text_support', 'text_game', 'app_mode', 'quiz_timer',
+const EDITABLE = ['maintenance_on', 'maintenance_msg', 'app_name', 'theme_start', 'theme_end', 'theme_accent', 'theme_bg', 'theme_chart', 'ticker', 'contact_phone', 'whatsapp', 'min_bid', 'max_bid', 'welcome_bonus', 'how_to_play', 'notice_board', 'text_home', 'text_rates', 'text_timetable', 'text_support', 'text_game', 'app_mode',
   'pay_mobile', 'upi_id', 'upi_name', 'upi_note', 'upi_enabled', 'auto_credit', 'payment_type', 'min_deposit', 'min_withdraw', 'trust_title', 'trust_note'] as const;
 const LONG_TEXT = ['how_to_play', 'notice_board', 'text_home', 'text_rates', 'text_timetable', 'text_support', 'text_game', 'trust_note'];
 const MAX_SLIDERS = 10;
@@ -255,8 +255,7 @@ route('PUT', '/api/admin/settings', (ctx) => {
     if (k === 'maintenance_on' && v !== '0' && v !== '1') throw new HttpError(400, 'Maintenance status must be show or hide');
     if (k === 'app_name' && (!v || v.length > 30)) throw new HttpError(400, 'App name must be 1 to 30 characters');
     if (['min_bid', 'max_bid', 'welcome_bonus'].includes(k) && !/^\d+$/.test(v)) throw new HttpError(400, `${k.replace('_', ' ')} must be a number`);
-    if (k === 'app_mode' && v !== 'gaming' && v !== 'quiz') throw new HttpError(400, 'Mode must be gaming or quiz');
-    if (k === 'quiz_timer' && !['20', '25', '30'].includes(v)) throw new HttpError(400, 'Quiz timer must be 20, 25 or 30 seconds');
+    if (k === 'app_mode' && v !== 'gaming' && v !== 'results') throw new HttpError(400, 'Mode must be gaming or results');
     if (k === 'upi_enabled' && v !== '0' && v !== '1') throw new HttpError(400, 'UPI status must be on or off');
     if (k === 'auto_credit' && v !== '0' && v !== '1') throw new HttpError(400, 'Auto credit must be on or off');
     if (k === 'payment_type' && v !== 'qr' && v !== 'upi') throw new HttpError(400, 'Payment type must be QR or UPI');

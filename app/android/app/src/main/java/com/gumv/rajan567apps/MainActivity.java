@@ -1,6 +1,7 @@
 package com.gumv.rajan567apps;
 
 import android.os.Bundle;
+import android.view.WindowManager;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
@@ -25,6 +26,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Blocks screenshots, screen recording and the recent-apps thumbnail.
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         super.onCreate(savedInstanceState);
         // Capacitor 9 enables edge-to-edge after the bridge (and its WebView) exist, so the
         // SystemBars window insets listener picks the new window state up on the next insets pass.

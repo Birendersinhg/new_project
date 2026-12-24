@@ -67,7 +67,7 @@ route('POST', '/api/auth/login', ({ body }) => {
     loginFailed(`u:${mobile}`);
     throw new HttpError(401, 'Incorrect mobile number or password');
   }
-  // Inactive accounts are not blocked: the app shows them the quiz instead of the games.
+  // Inactive accounts are not blocked: the app shows them results only, instead of the games.
   loginOk(`u:${mobile}`);
   return { token: startSession('user', user.id) };
 });
@@ -78,7 +78,7 @@ route('POST', '/api/auth/logout', ({ req }) => {
 });
 
 // ---------- user data ----------
-/** Signed-in user, including inactive ones (they are routed to the quiz app, not logged out). */
+/** Signed-in user, including inactive ones (they are routed to results-only mode, not logged out). */
 function sessionUser(ctx: Parameters<typeof requireAuth>[0]) {
   const id = requireAuth(ctx, 'user');
   const user = db.prepare(`SELECT id, name, mobile, balance, ${activeColumn()} AS active, betting FROM users WHERE id = ?`).get(id) as
@@ -87,7 +87,7 @@ function sessionUser(ctx: Parameters<typeof requireAuth>[0]) {
   return user;
 }
 
-/** Inactive users only get the quiz app; gaming actions stay blocked for them. */
+/** Inactive users only get results-only mode; gaming actions stay blocked for them. */
 function activeUser(ctx: Parameters<typeof requireAuth>[0]) {
   const user = sessionUser(ctx);
   if (!user.active) throw new HttpError(401, 'Your account is inactive. Please contact support.');
@@ -99,7 +99,7 @@ route('GET', '/api/me', (ctx) => {
   return {
     id: u.id, name: u.name, mobile: u.mobile, balance: u.balance, betting: !!u.betting, active: !!u.active,
     // `active` already follows the mode: with Auto Active off only accounts the admin switched on get the games.
-    mode: u.active ? 'gaming' : 'quiz',
+    mode: u.active ? 'gaming' : 'results',
   };
 });
 
@@ -133,8 +133,7 @@ route('GET', '/api/settings', () => ({
     support: getSetting('text_support'), game: getSetting('text_game'),
   },
   sliders: (JSON.parse(getSetting('sliders')) as { url: string; order: number }[]).map((s) => s.url),
-  mode: getSetting('app_mode') === 'quiz' ? 'quiz' : 'gaming',
-  quizTimer: Number(getSetting('quiz_timer')) || 20,
+  mode: getSetting('app_mode') === 'results' ? 'results' : 'gaming',
   upi: publicUpi(),
   trust: publicTrust(),
 }));
