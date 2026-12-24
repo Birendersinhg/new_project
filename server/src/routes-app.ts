@@ -1,7 +1,7 @@
 // Endpoints used by the user app.
 import { cleanVpa, isValidVpa, payeeMobile } from '../../app/src/upi.ts';
 import { checkPassword, hashPassword, newToken } from './auth.ts';
-import { changeBalance, db, getSetting, tx } from './db.ts';
+import { activeColumn, changeBalance, db, getSetting, tx } from './db.ts';
 import { OPEN_ONLY, SLOT_GAMES, canonicalNumber, gameKind, getRates, getSlotRates, slotMinutes, slotsOf, type SlotKind } from './game.ts';
 import { HttpError, int, mobileOf, requireAuth, route, str } from './http.ts';
 import { clock, isValidDate, isoDate, minutesOf, nowMinutes, stampNow, to12h } from './time.ts';
@@ -81,7 +81,7 @@ route('POST', '/api/auth/logout', ({ req }) => {
 /** Signed-in user, including inactive ones (they are routed to the quiz app, not logged out). */
 function sessionUser(ctx: Parameters<typeof requireAuth>[0]) {
   const id = requireAuth(ctx, 'user');
-  const user = db.prepare('SELECT id, name, mobile, balance, active, betting FROM users WHERE id = ?').get(id) as
+  const user = db.prepare(`SELECT id, name, mobile, balance, ${activeColumn()} AS active, betting FROM users WHERE id = ?`).get(id) as
     { id: number; name: string; mobile: string; balance: number; active: number; betting: number } | undefined;
   if (!user) throw new HttpError(401, 'Please login again');
   return user;
@@ -98,8 +98,8 @@ route('GET', '/api/me', (ctx) => {
   const u = sessionUser(ctx);
   return {
     id: u.id, name: u.name, mobile: u.mobile, balance: u.balance, betting: !!u.betting, active: !!u.active,
-    // Global Quiz App Mode applies to everyone; an inactive account gets the quiz on its own.
-    mode: !u.active || getSetting('app_mode') === 'quiz' ? 'quiz' : 'gaming',
+    // `active` already follows the mode: with Auto Active off only accounts the admin switched on get the games.
+    mode: u.active ? 'gaming' : 'quiz',
   };
 });
 
@@ -116,7 +116,7 @@ route('GET', '/api/markets', () => {
 });
 
 route('GET', '/api/settings', () => ({
-  appName: (getSetting('app_name') || 'Rajan567').replace(/bharat\s*official/gi, 'Rajan567'),
+  appName: (getSetting('app_name') || 'Shivam365').replace(/bharat\s*official|rajan\s*567/gi, 'Shivam365'),
   maintenance: { on: getSetting('maintenance_on') === '1', message: getSetting('maintenance_msg') },
   theme: { start: getSetting('theme_start'), end: getSetting('theme_end'), accent: getSetting('theme_accent'), bg: getSetting('theme_bg'), chart: getSetting('theme_chart') },
   ticker: getSetting('ticker'),

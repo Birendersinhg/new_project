@@ -25,7 +25,7 @@ export function PageHeader({ title, subtitle, onBack, right }: PageHeaderProps) 
         <h2>{t(title)}</h2>
         {subtitle && <p>{t(subtitle)}</p>}
       </div>
-      <div className="ph-btn ph-right">{right}</div>
+      <div className={right ? 'ph-btn ph-right' : 'ph-btn ph-spacer'}>{right}</div>
     </header>
   );
 }

@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import { ankOf, normalizePana, panaKind } from '../../app/src/matka.ts';
 import { cleanVpa, isValidVpa } from '../../app/src/upi.ts';
 import { checkPassword, hashPassword } from './auth.ts';
-import { DEFAULT_SETTINGS, changeBalance, db, getSetting, tx } from './db.ts';
+import { DEFAULT_SETTINGS, activeColumn, changeBalance, db, getSetting, tx } from './db.ts';
 import { JACKPOT_SLOTS, STARLINE_SLOTS, getRates, getSlotRates, settle, settleSlot } from './game.ts';
 import { HttpError, int, requireAuth, route, str, type Ctx } from './http.ts';
 import { guardLogin, loginFailed, loginOk, startSession } from './routes-app.ts';
@@ -47,11 +47,12 @@ route('GET', '/api/admin/stats', (ctx) => {
 });
 
 // ---------- users ----------
-const USER_COLS = 'id, name, mobile, balance, active, betting, approved, created_at AS date';
+/** `active` is the effective state: with Auto Active off it only shows Active for users the admin switched on. */
+const userCols = () => `id, name, mobile, balance, ${activeColumn()} AS active, betting, approved, created_at AS date`;
 
 route('GET', '/api/admin/users', (ctx) => {
   admin(ctx);
-  return db.prepare(`SELECT ${USER_COLS} FROM users ORDER BY id DESC`).all();
+  return db.prepare(`SELECT ${userCols()} FROM users ORDER BY id DESC`).all();
 });
 
 /** Users who registered on a date, and users who logged in that day (with how many times and when last). */
@@ -61,8 +62,8 @@ route('GET', '/api/admin/users-daily', (ctx) => {
   if (!isValidDate(date)) throw new HttpError(400, 'Select a valid date');
   return {
     date,
-    registered: db.prepare('SELECT id, name, mobile, balance, active, created_at AS time FROM users WHERE date(created_at) = ? ORDER BY id DESC').all(date),
-    loggedIn: db.prepare(`SELECT u.id, u.name, u.mobile, u.balance, u.active, MAX(l.at) AS time, COUNT(*) AS logins
+    registered: db.prepare(`SELECT id, name, mobile, balance, ${activeColumn()} AS active, created_at AS time FROM users WHERE date(created_at) = ? ORDER BY id DESC`).all(date),
+    loggedIn: db.prepare(`SELECT u.id, u.name, u.mobile, u.balance, u.${activeColumn()} AS active, MAX(l.at) AS time, COUNT(*) AS logins
       FROM login_log l JOIN users u ON u.id = l.user_id WHERE date(l.at) = ? GROUP BY u.id ORDER BY MAX(l.id) DESC`).all(date),
   };
 });
@@ -70,7 +71,7 @@ route('GET', '/api/admin/users-daily', (ctx) => {
 route('GET', '/api/admin/users/:id', (ctx) => {
   admin(ctx);
   const id = int(ctx.params.id, 'User');
-  const user = db.prepare(`SELECT ${USER_COLS} FROM users WHERE id = ?`).get(id);
+  const user = db.prepare(`SELECT ${userCols()} FROM users WHERE id = ?`).get(id);
   if (!user) throw new HttpError(404, 'User not found');
   return {
     user,
@@ -84,7 +85,9 @@ route('PATCH', '/api/admin/users/:id', (ctx) => {
   admin(ctx);
   const id = int(ctx.params.id, 'User');
   for (const key of ['active', 'betting', 'approved'] as const) {
-    if (typeof ctx.body[key] === 'boolean') db.prepare(`UPDATE users SET ${key} = ? WHERE id = ?`).run(ctx.body[key] ? 1 : 0, id);
+    // 'active' follows the mode: with Auto Active off it switches this one user's app to the games (or back).
+    const col = key === 'active' ? activeColumn() : key;
+    if (typeof ctx.body[key] === 'boolean') db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).run(ctx.body[key] ? 1 : 0, id);
   }
   // Inactive users stay signed in; their app switches to Quiz App Mode instead.
 });

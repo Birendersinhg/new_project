@@ -222,6 +222,14 @@ db.exec(`
 const withdrawCols = db.prepare('PRAGMA table_info(withdraw_requests)').all() as { name: string }[];
 if (!withdrawCols.some((c) => c.name === 'payout_app')) db.exec('ALTER TABLE withdraw_requests ADD COLUMN payout_app TEXT');
 
+// With the app in results-only mode (Auto Active off) every account counts as inactive unless the admin
+// switches that one user to Active; that choice is kept here, apart from the normal `active` flag.
+const userCols = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+if (!userCols.some((c) => c.name === 'force_active')) db.exec('ALTER TABLE users ADD COLUMN force_active INTEGER NOT NULL DEFAULT 0');
+
+/** The users column that says whether an account is active right now: `force_active` while Auto Active is off, `active` otherwise. */
+export const activeColumn = (): 'active' | 'force_active' => (getSetting('app_mode') === 'quiz' ? 'force_active' : 'active');
+
 // Databases created before the payer column existed need it added once.
 const paymentCols = db.prepare('PRAGMA table_info(upi_payments)').all() as { name: string }[];
 if (!paymentCols.some((c) => c.name === 'payer')) db.exec('ALTER TABLE upi_payments ADD COLUMN payer TEXT');
@@ -290,7 +298,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   maintenance_on: '0',
   maintenance_msg: 'Our app is under maintenance. We will be back very soon.',
   // Name shown at the top of the app.
-  app_name: 'Rajan567',
+  app_name: 'Shivam365',
   ticker: 'PLAY FOR FUN - FREE POINTS ONLY, NO REAL MONEY',
   contact_phone: '+91 00000 00000',
   whatsapp: '9928821585',

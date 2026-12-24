@@ -67,7 +67,7 @@
 .drawer-wrap { background: rgba(0,0,0,0); visibility: hidden; transition: background .25s, visibility .25s; }
 .drawer-wrap.open { background: rgba(0,0,0,.55); visibility: visible; }
 .drawer {
-  position: absolute; top: 0; bottom: 0; left: max(0px, calc(50% - 270px)); width: min(86%, 330px);
+  position: absolute; top: 0; bottom: 0; left: max(0px, calc(50% - 270px)); width: min(68%, 260px);
   display: flex; flex-direction: column; background: #f4f1f1; border-radius: 0 28px 28px 0;
   transform: translateX(-110%); transition: transform .28s ease; overflow: hidden;
 }
@@ -198,3 +198,46 @@ a.call, a.number, a.modal-row { text-decoration: none; color: inherit; }
     linear-gradient(135deg, var(--primary-start), var(--primary-end));
 }
 .nav { padding-bottom: calc(12px + var(--sab)); }
+
+/* Results-only home (Active Mode off): name and times on the left, declared result on the right */
+.res-card { align-items: flex-start; border: 2px solid #222; border-radius: 16px; box-shadow: 0 2px 4px rgba(0,0,0,.18); position: relative; }
+.res-card .times span { font-weight: 500; font-size: 14px; text-transform: uppercase; color: #333; }
+.res-card .times b { font-weight: 500; }
+.res-text { position: absolute; top: 12px; right: 14px; margin: 0; font-size: 15px; }
+.res-header { background: #039be5; color: #fff; padding-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.res-header h1 { color: #fff; }
+
+/* Results-only side menu: full height as before, but narrower */
+.drawer.short { width: min(68%, 260px); }
+.profile-form { padding: 22px 16px; display: flex; flex-direction: column; gap: 16px; }
+.profile-form label { display: flex; flex-direction: column; gap: 8px; font-size: 16px; font-weight: 500; }
+.profile-form input { height: 54px; padding: 0 16px; border: 1.5px solid #e2dede; border-radius: 14px; background: #fff; font: inherit; font-size: 16px; color: var(--ink); outline: 0; }
+.profile-form input[readonly] { background: #f3f1f1; color: #555; }
+.profile-form input:focus:not([readonly]) { border-color: var(--accent); }
+
+/* Privacy policy: flat blue bar with the back arrow, then a white card of plain text */
+.policy-page { background: #f8fafb; }
+.policy-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 16px; padding: calc(14px + var(--sat)) 18px 14px; background: #039be5; color: #fff; }
+.policy-bar button { display: grid; place-items: center; color: #fff; }
+.policy-bar h2 { font-size: 20px; font-weight: 500; }
+.policy-card { margin: 16px 14px 30px; padding: 14px 14px 18px; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.06); color: #111; font-size: 15px; line-height: 1.6; }
+.policy-card h1 { font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+.policy-card h2 { font-size: 15px; font-weight: 400; margin: 18px 0 10px; }
+.policy-card h3 { font-size: 15px; font-weight: 400; margin: 14px 0 10px; }
+.policy-card p { margin: 0 0 12px; }
+.policy-card p.li { position: relative; padding-left: 18px; margin-bottom: 8px; }
+.policy-card p.li::before { content: '•'; position: absolute; left: 4px; }
+
+.ph-spacer { background: none; box-shadow: none; }
+/* Results-only mode: one light blue (#039be5) for headers, the side menu and buttons */
+body.results-mode { --primary-start: #039be5; --primary-end: #039be5; --glow: rgba(3,155,229,.3); --accent: #039be5; }
+body.results-mode .phone.sub { background: #e9f5fc; }
+body.results-mode .page-header {
+  background: linear-gradient(var(--bg), var(--bg)) top / 100% var(--sat) no-repeat, #039be5;
+}
+body.results-mode .drawer-head { background: #039be5; }
+body.results-mode .avatar { color: #039be5; }
+body.results-mode .auth-btn { background: #039be5; }
+
+/* Login / create account: light blue (#039be5), same as the results header */
+.phone.auth { --primary-start: #039be5; --primary-end: #039be5; --glow: rgba(3,155,229,.3); --accent: #039be5; --bg: #eaf6fd; }

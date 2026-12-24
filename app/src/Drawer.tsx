@@ -1,6 +1,6 @@
 import {
   X, Phone, ChevronRight, CreditCard, Banknote, Dice5, BookOpen, Wallet, Bell, LineChart, Percent,
-  Clock, Megaphone, PlayCircle, Settings, Share2, LogOut,
+  Clock, Megaphone, Home, User, ShieldCheck, PlayCircle, Settings, Share2, LogOut,
 } from 'lucide-react';
 import type { Go, LucideIcon } from './types';
 import { useT } from './i18n';
@@ -21,7 +21,15 @@ const ITEMS: { id: string; label: string; icon: LucideIcon; bg: string; fg: stri
   { id: 'Share App', label: 'Share App', icon: Share2, bg: '#f8eee0', fg: '#fb8c00' },
 ];
 
+/** Shown instead of ITEMS when only results are visible. */
+const RESULTS_ITEMS = [
+  { id: 'home', label: 'Home', icon: Home, bg: '#e6f4ea', fg: '#2e9e4f' },
+  { id: 'profile', label: 'My Profile', icon: User, bg: '#e3ebf6', fg: '#2f7de0' },
+  { id: 'privacy', label: 'Privacy Policy', icon: ShieldCheck, bg: '#ece6f7', fg: '#7c4dff' },
+];
+
 interface DrawerProps {
+  resultsOnly?: boolean;
   open: boolean;
   user: { name: string; mobile: string };
   onClose: () => void;
@@ -29,11 +37,11 @@ interface DrawerProps {
   onLogout: () => void;
 }
 
-export default function Drawer({ open, user, onClose, onNavigate, onLogout }: DrawerProps) {
+export default function Drawer({ open, user, onClose, onNavigate, onLogout, resultsOnly }: DrawerProps) {
   const t = useT();
   return (
     <div className={`overlay drawer-wrap ${open ? 'open' : ''}`} onClick={onClose}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+      <aside className={`drawer${resultsOnly ? ' short' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
           <button className="drawer-x" onClick={onClose} aria-label="Close"><X size={22} /></button>
           <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
@@ -43,7 +51,7 @@ export default function Drawer({ open, user, onClose, onNavigate, onLogout }: Dr
           </div>
         </div>
         <div className="drawer-list">
-          {ITEMS.map(({ id, label, icon: Icon, bg, fg }) => (
+          {(resultsOnly ? RESULTS_ITEMS : ITEMS).map(({ id, label, icon: Icon, bg, fg }) => (
             <button key={label} className="drawer-item" style={{ background: bg }} onClick={() => onNavigate(id)}>
               <span className="di-icon" style={{ color: fg }}><Icon size={24} /></span>
               <b>{t(label)}</b>

@@ -45,7 +45,7 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
 
 export interface Me {
   id: number; name: string; mobile: string; balance: number; betting: boolean; active: boolean;
-  /** 'quiz' when the admin set Quiz App Mode globally or marked this account inactive. */
+  /** 'quiz' (results only) when the admin switched Active Mode off globally or marked this account inactive. */
   mode: 'gaming' | 'quiz';
 }
 export interface Rates { single: number; jodi: number; sp: number; dp: number; tp: number; half: number; full: number }

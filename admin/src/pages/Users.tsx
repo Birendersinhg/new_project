@@ -133,7 +133,7 @@ export function UserDetails({ go, params }: { go: Go; params: PageParams }) {
             </button>
           </div>
           <div className="hint" style={{ marginTop: 10 }}>
-            Inactive switches only this user&apos;s app to Quiz App Mode. They stay signed in and can log in normally with the same details.
+            Inactive switches only this user&apos;s app to results-only mode. While Auto Active is OFF every user shows Inactive; set one to Active to give just that user the full app. They stay signed in and can log in normally with the same details.
           </div>
         </Card>
 

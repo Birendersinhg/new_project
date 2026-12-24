@@ -22,11 +22,11 @@ import { GamePlayScreen } from './play';
 import { BidHistoryScreen, PassbookScreen } from './history';
 import { SlotGamesScreen, SlotPlayScreen, SlotsScreen } from './slots';
 import { LiveChatScreen } from './livechat';
-import QuizApp from './quiz';
 import { useT } from './i18n';
 import { LanguageButton } from './langpicker';
 import { setTheme } from './theme';
 import { MaintenanceScreen } from './maintenance';
+import { ProfileScreen, PrivacyScreen } from './profile';
 import { Banner, HowToPlayScreen, NoticeScreen } from './content';
 import {
   ChartHubScreen, ChartMarketsScreen, JodiChartScreen, PanelChartScreen, StarlineChartScreen, DisawarChartScreen,
@@ -84,6 +84,35 @@ interface HomeScreenProps {
   onSupport: () => void;
   onMarket: (market: Market) => void;
   onChart: (market: Market) => void;
+}
+
+/** What a user sees when the admin switches Active Mode off: only the market names, timings and declared results. */
+function ResultsHomeScreen({ onMenu }: { onMenu: () => void }) {
+  const { markets, settings } = useAppData();
+  const t = useT();
+  return (
+    <div className="phone">
+      <header className="header res-header">
+        <button className="icon-btn" aria-label="Menu" onClick={onMenu}><Menu size={26} /></button>
+        <h1>{settings.appName}</h1>
+      </header>
+      <div className="list">
+        {markets.map((m) => (
+          <div key={m.id} className="card res-card">
+            <div className="card-info">
+              <h3>{m.name}</h3>
+              <div className="times">
+                <div><span>{t('Open Bids')}</span><b>{m.open}</b></div>
+                <div><span>{t('Close Bids')}</span><b>{m.close}</b></div>
+              </div>
+            </div>
+            <div className="result res-text">{resultText(m)}</div>
+          </div>
+        ))}
+        <div className="list-end" />
+      </div>
+    </div>
+  );
 }
 
 function HomeScreen({ now, balance, mobile, go, onMenu, onSupport, onMarket, onChart }: HomeScreenProps) {
@@ -287,6 +316,10 @@ export default function App() {
   // The colours the admin picked.
   useEffect(() => { if (settings?.theme) setTheme(settings.theme); }, [settings?.theme.start, settings?.theme.end, settings?.theme.accent, settings?.theme.bg, settings?.theme.chart]);
 
+  // Results-only mode (Active Mode off) uses the light blue of its header on every screen.
+  const resultsMode = me?.mode === 'quiz';
+  useEffect(() => { document.body.classList.toggle('results-mode', resultsMode); return () => document.body.classList.remove('results-mode'); }, [resultsMode]);
+
   // The browser tab title and the login screen use the name the admin set.
   useEffect(() => {
     if (!settings?.appName) return;
@@ -335,14 +368,26 @@ export default function App() {
   };
   const logout = () => { api('POST', '/auth/logout').catch(() => { }); signOut(); };
 
-  // Auto Active (set by the admin) decides which app the user sees after login; the server
-  // also returns 'quiz' for this user alone when the admin marks the account inactive.
-  if (me.mode === 'quiz') {
-    return <QuizApp name={me.name} timerSeconds={settings.quizTimer} onLogout={logout} />;
-  }
+  // Active Mode off (set by the admin, globally or for this account): results and the Matka chart only.
+  const resultsOnly = me.mode === 'quiz';
 
   let screen;
-  switch (view) {
+  if (resultsOnly) {
+    switch (view) {
+      case 'chartmarkets':
+        screen = <ChartMarketsScreen onBack={back} onPick={(m, t) => { setChartMarket(m); setChartFrom('chartmarkets'); go(t === 'jodi' ? 'jodichart' : 'panelchart'); }} />;
+        break;
+      case 'jodichart':
+        screen = chartMarket ? <JodiChartScreen market={chartMarket} now={now} onBack={() => go('chartmarkets')} /> : null;
+        break;
+      case 'panelchart':
+        screen = chartMarket ? <PanelChartScreen market={chartMarket} now={now} onBack={() => go('chartmarkets')} /> : null;
+        break;
+      case 'profile': screen = <ProfileScreen onBack={back} />; break;
+      case 'privacy': screen = <PrivacyScreen onBack={back} />; break;
+      default: screen = <ResultsHomeScreen onMenu={() => setDrawer(true)} />;
+    }
+  } else switch (view) {
     case 'home':
       screen = <HomeScreen now={now} balance={balance} mobile={me.mobile} go={go} onMenu={() => setDrawer(true)} onSupport={() => setSupport(true)} onMarket={openMarket}
         onChart={(m) => { setChartMarket(m); setChartFrom('home'); go('panelchart'); }} />;
@@ -414,6 +459,7 @@ export default function App() {
         user={{ name: me.name, mobile: me.mobile }}
         onClose={() => setDrawer(false)}
         onNavigate={go}
+        resultsOnly={resultsOnly}
         onLogout={logout}
       />
       {support && <SupportModal onClose={() => setSupport(false)} onChat={() => { setSupport(false); go('livechat'); }} />}

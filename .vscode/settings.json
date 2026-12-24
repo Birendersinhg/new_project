@@ -2,5 +2,6 @@
   "liveServer.settings.root": "/dist",
   "liveServer.settings.port": 5500,
   "liveServer.settings.wait": 800,
-  "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+  "java.configuration.updateBuildConfiguration": "interactive"
 }

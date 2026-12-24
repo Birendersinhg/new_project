@@ -5,7 +5,7 @@ import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * Rajan567 shell.
+ * Shivam365 shell.
  *
  * This build targets SDK 37, so Android 15 (API 35) and Android 16 (API 36) render the window
  * edge-to-edge no matter what: the Android 15 opt-out attribute is deprecated and disabled from
