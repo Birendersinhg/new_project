@@ -28,6 +28,7 @@ async function register(name: string, mobile: string) {
   return (await api('POST', '/api/auth/register', { name, mobile, password: 'pass1234' })).data.token as string;
 }
 const adm = (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).data.token;
+await api('PUT', '/api/admin/settings', { app_mode: 'gaming' }, adm);
 const user = await register('Ravi', '9876543210');
 const other = await register('Asha', '9123456780');
 const uid = (await api('GET', '/api/admin/users', undefined, adm)).data.find((u: any) => u.mobile === '9876543210').id;

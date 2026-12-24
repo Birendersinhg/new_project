@@ -23,6 +23,7 @@ async function register(name: string, mobile: string) {
 }
 
 const adm = (await api('POST', '/api/admin/login', { email: 'admin@test.com', password: 'secret99' })).data.token;
+await api('PUT', '/api/admin/settings', { app_mode: 'gaming' }, adm);
 let ravi = await register('Ravi', '9876543210');
 const asha = await register('Asha', '9123456780');
 

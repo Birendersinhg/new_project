@@ -316,7 +316,9 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   // Home screen banner images: [{ url, order }].
   sliders: '[]',
   // What the user app shows after login: 'gaming' (matka) or 'results' (results-only, no betting).
-  app_mode: 'gaming',
+  // Defaults to results-only so a fresh install (e.g. during Play Store review) shows no games;
+  // the admin switches to 'gaming' in Settings once the app is live.
+  app_mode: 'results',
   // Win amount for every 10 points played on Starline and Jackpot.
   slot_rates: JSON.stringify({ starSingle: 95, starSp: 1500, starDp: 3000, starTp: 7000, jackpotJodi: 950 }),
   // Win amount for every 10 points played.

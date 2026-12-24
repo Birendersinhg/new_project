@@ -60,6 +60,10 @@ check('admin wrong password rejected', r.status === 401);
 r = await api('POST', '/api/admin/login', { email: 'ADMIN@test.com', password: 'secret99' });
 const adm = r.data.token;
 check('admin login', r.status === 200 && !!adm);
+// Fresh installs default to results-only (Play review); the suite needs the games on.
+r = await api('GET', '/api/settings');
+check('fresh install defaults to results-only mode', r.data.mode === 'results');
+await api('PUT', '/api/admin/settings', { app_mode: 'gaming' }, adm);
 r = await api('GET', '/api/admin/users', undefined, adm);
 const uid = r.data[0].id;
 check('admin sees registered user', r.data.length === 1 && r.data[0].mobile === '9876543210');
@@ -153,7 +157,7 @@ check('app sees new ticker, phone, min bid, rates', r.data.ticker === 'Hello pla
 
 // ---------- app mode (gaming / results only) ----------
 r = await api('GET', '/api/settings');
-check('app starts in gaming mode', r.data.mode === 'gaming');
+check('gaming mode is on after admin switches it', r.data.mode === 'gaming');
 r = await api('PUT', '/api/admin/settings', { app_mode: 'results' }, adm);
 check('admin saves results only mode', r.status === 200);
 r = await api('GET', '/api/settings');
