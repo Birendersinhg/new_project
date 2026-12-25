@@ -94,6 +94,7 @@ function ResultsHomeScreen({ onMenu }: { onMenu: () => void }) {
     <div className="phone">
       <header className="header res-header">
         <button className="icon-btn" aria-label="Menu" onClick={onMenu}><Menu size={26} /></button>
+        <img className="brand-ico" src="/shivam365-icon.png" alt="" />
         <h1>{settings.appName}</h1>
       </header>
       <div className="list">
@@ -122,12 +123,13 @@ function HomeScreen({ now, balance, mobile, go, onMenu, onSupport, onMarket, onC
   const walletText = `₹${balance.toFixed(1)}`;
   const walletSize = walletText.length <= 7 ? 13 : walletText.length <= 9 ? 12 : 11;
   // The app name always shows whole on one line: its size follows the screen width, the name length and the wallet width.
-  const nameShare = walletText.length <= 6 ? 47 : walletText.length <= 9 ? 43 : 38; // % of the screen width
+  const nameShare = walletText.length <= 6 ? 40 : walletText.length <= 9 ? 36 : 31; // % of the screen width
   const nameSize = `min(22px, ${(nameShare / (Math.max(settings.appName.length, 8) * 0.58)).toFixed(2)}vw)`;
   return (
     <div className="phone">
       <header className="header">
         <button className="icon-btn" aria-label="Menu" onClick={onMenu}><Menu size={26} /></button>
+        <img className="brand-ico" src="/shivam365-icon.png" alt="" />
         <h1 style={{ fontSize: nameSize }}>{settings.appName}</h1>
         <button className="wallet" style={{ fontSize: walletSize }} onClick={() => go('addmoney')}><Wallet size={Math.round(walletSize * 1.1)} /> {walletText}</button>
         <LanguageButton />

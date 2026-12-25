@@ -44,7 +44,7 @@ export default function Drawer({ open, user, onClose, onNavigate, onLogout, resu
       <aside className={`drawer${resultsOnly ? ' short' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
           <button className="drawer-x" onClick={onClose} aria-label="Close"><X size={22} /></button>
-          <span className="avatar">{user.name.trim().charAt(0).toUpperCase()}</span>
+          <span className="avatar"><img src="/shivam365-icon.png" alt="" /></span>
           <div className="drawer-user">
             <b>{user.name}</b>
             <span><Phone size={14} /> {user.mobile}</span>

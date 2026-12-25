@@ -78,7 +78,7 @@ export default function Auth({ onAuthed }: { onAuthed: (token: string) => void }
   return (
     <div className="phone auth">
       <div className="auth-hero">
-        <h1>{appName}</h1>
+        <h1><img className="brand-ico big" src="/shivam365-icon.png" alt="" />{appName}</h1>
 
       </div>
 

@@ -20,7 +20,7 @@ export class ApiError extends Error {
 let onUnauthorized = () => {};
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
 
-const API_BASE = import.meta.env.DEV ? '' : 'https://smartbharatquiz.com';
+const API_BASE = import.meta.env.DEV ? '' : 'https://shivam365.xyz';
 
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = getToken();

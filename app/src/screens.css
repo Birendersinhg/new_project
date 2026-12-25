@@ -241,3 +241,9 @@ body.results-mode .auth-btn { background: #039be5; }
 
 /* Login / create account: light blue (#039be5), same as the results header */
 .phone.auth { --primary-start: #039be5; --primary-end: #039be5; --glow: rgba(3,155,229,.3); --accent: #039be5; --bg: #eaf6fd; }
+
+/* Brand icon beside the app name (header, login/signup, side menu). */
+.brand-ico { width: 32px; height: 32px; border-radius: 9px; flex: none; object-fit: cover; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.brand-ico.big { width: 46px; height: 46px; border-radius: 12px; margin-right: 10px; vertical-align: -9px; }
+.avatar { overflow: hidden; padding: 0; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
