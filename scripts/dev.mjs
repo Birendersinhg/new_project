@@ -12,6 +12,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+// Load production credentials and database configuration before importing the API.
+const SERVER_ENV = path.join(ROOT, 'server/.env');
+if (existsSync(SERVER_ENV)) process.loadEnvFile(SERVER_ENV);
 const APP_DIR = path.join(ROOT, 'app/dist');
 const ADMIN_DIR = path.join(ROOT, 'admin/dist');
 const LOCAL_PORT = 5175;
@@ -97,7 +101,7 @@ function handler(req, res) {
 }
 
 for (const port of ports) {
-  http.createServer(handler).listen(port, '0.0.0.0', () => {
+  http.createServer(handler).listen(port, process.env.BIND_HOST || '127.0.0.1', () => {
     console.log(`\nUser app:  http://localhost:${port}`);
     console.log(`Admin:     http://localhost:${port}/admin/\n`);
   });
