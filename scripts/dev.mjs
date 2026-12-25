@@ -75,6 +75,10 @@ function serveSpa(req, res, dir, urlPath) {
     const cache = file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache';
     return sendFile(req, res, file, cache);
   }
+  // A folder with its own page (e.g. /privacy-policy) is served as that page, not the app.
+  if (existsSync(file) && statSync(file).isDirectory() && existsSync(path.join(file, 'index.html'))) {
+    return sendFile(req, res, path.join(file, 'index.html'), 'no-cache');
+  }
   if (!path.extname(rel)) return sendFile(req, res, path.join(dir, 'index.html'), 'no-cache');
   return notFound(res);
 }
