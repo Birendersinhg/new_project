@@ -28,7 +28,6 @@ button{width:100%;border:0;border-radius:9px;background:#159fd0;color:#fff;font-
 nav{margin-top:26px;font-size:14px}nav a{margin-right:14px}
 @media(max-width:600px){.card{padding:20px 16px}h1{font-size:23px}}`;
 
-const NAV = `<nav><a href="/privacy-policy/">Privacy Policy</a><a href="/terms-of-service/">Terms of Service</a><a href="/data-deletion/">Data Deletion</a></nav>`;
 const page = (title, body, script = '') => `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,7 +41,6 @@ const page = (title, body, script = '') => `<!DOCTYPE html>
 <main class="card">
 <div class="brand"><img src="/shivam365-icon.png" alt="">${NAME}</div>
 ${body}
-${NAV}
 </main>${script}
 </body>
 </html>
@@ -50,7 +48,7 @@ ${NAV}
 const write = (dir, html) => { mkdirSync(`public/${dir}`, { recursive: true }); writeFileSync(`public/${dir}/index.html`, html); };
 
 // ---- Privacy policy: the in-app text, verbatim ----
-let html = `<h1>${esc(POLICY_TITLE)}</h1>\n<p class="updated">Last updated: ${UPDATED}</p>\n`;
+let html = `<h1>${esc(POLICY_TITLE)}</h1>\n`;
 let inList = false;
 for (const [kind, text] of POLICY) {
   if (kind !== 'li' && inList) { html += '</ul>\n'; inList = false; }
@@ -58,13 +56,12 @@ for (const [kind, text] of POLICY) {
   else html += `<${kind}>${esc(text)}</${kind}>\n`;
 }
 if (inList) html += '</ul>\n';
-html += `<p>You can also <a href="/data-deletion/">request deletion of your account and data</a>, and read our <a href="/terms-of-service/">Terms of Service</a>.</p>`;
 write('privacy-policy', page('Privacy Policy', html));
 
 // ---- Terms of service: consistent with the policy above ----
 const terms = `<h1>Terms of Service</h1>
 <p class="updated">Last updated: ${UPDATED}</p>
-<p>These Terms of Service ("Terms") govern your use of the ${NAME} mobile application and the website at ${SITE} (together, the "Service"). By creating an account or using the Service you agree to these Terms and to our <a href="/privacy-policy/">Privacy Policy</a>. If you do not agree, please do not use the Service.</p>
+<p>These Terms of Service ("Terms") govern your use of the ${NAME} mobile application and the website at ${SITE} (together, the "Service"). By creating an account or using the Service you agree to these Terms and to our Privacy Policy. If you do not agree, please do not use the Service.</p>
 
 <h2>1. The Service</h2>
 <p>${NAME} lets registered users view market names, timings and declared results, and manage their own profile. Information in the Service is provided for general information only.</p>
@@ -89,7 +86,7 @@ const terms = `<h1>Terms of Service</h1>
 <p>The ${NAME} name, logo, design and content belong to the Company or its licensors. You may not use them without our written permission.</p>
 
 <h2>7. Suspension and termination</h2>
-<p>We may suspend or close an account that breaches these Terms or the law. You may stop using the Service at any time and can ask us to delete your account at <a href="/data-deletion/">${SITE}/data-deletion/</a>.</p>
+<p>We may suspend or close an account that breaches these Terms or the law. You may stop using the Service at any time and can ask us to delete your account at ${SITE}/data-deletion/.</p>
 
 <h2>8. Disclaimer and limitation of liability</h2>
 <p>The Service is provided "as is" and "as available". To the fullest extent permitted by law, the Company is not liable for any indirect or consequential loss arising from your use of, or inability to use, the Service.</p>
@@ -106,7 +103,7 @@ write('terms-of-service', page('Terms of Service', terms));
 
 // ---- Data deletion: lists exactly the data the privacy policy says we collect ----
 const del = `<h1>Request Account &amp; Data Deletion</h1>
-<p>You can ask us to permanently delete your <strong>${NAME}</strong> account and the personal data linked to it. This page is referred to in our <a href="/privacy-policy/">Privacy Policy</a>.</p>
+<p>You can ask us to permanently delete your <strong>${NAME}</strong> account and the personal data linked to it.</p>
 
 <form id="deletionForm">
 <label for="mobile">Registered Mobile Number *</label>
