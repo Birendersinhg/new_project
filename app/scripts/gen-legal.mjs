@@ -10,7 +10,7 @@ const UPDATED = 'December 25, 2026';
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const CSS = `*{box-sizing:border-box}
-body{margin:0;padding:0 0 24px;background:#f4f9fd;color:#263244;font-family:Arial,sans-serif;line-height:1.7}
+body{margin:0;padding:0 0 24px;background:#f7f9fa;color:#263244;font-family:Roboto,'Segoe UI',Arial,sans-serif;line-height:1.7}
 .bar{background:#1d9bd8;color:#fff;font-size:22px;font-weight:600;padding:16px 22px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .card{max-width:850px;margin:18px auto 0;background:#fff;padding:28px 30px;border:1px solid #e3edf5;border-radius:14px;box-shadow:0 3px 18px rgba(0,0,0,.05)}
 h1{font-size:22px;color:#172033;margin:4px 0 12px}
@@ -25,9 +25,14 @@ textarea{height:88px;resize:vertical}
 button{width:100%;border:0;border-radius:9px;background:#159fd0;color:#fff;font-size:16px;font-weight:bold;padding:14px;margin-top:22px;cursor:pointer}
 .note{font-size:13px;color:#687385}
 nav{margin-top:26px;font-size:14px}nav a{margin-right:14px}
-@media(max-width:600px){.card{padding:20px 16px}h1{font-size:23px}}`;
+button.back{width:auto;background:none;border:0;padding:0 18px 0 0;margin:0;display:flex;align-items:center;cursor:pointer}
+.bar{display:flex;align-items:center}
+.card.plain{max-width:1590px;margin:20px 30px 0;box-shadow:0 1px 4px rgba(0,0,0,.06);border:0;border-radius:8px;padding:10px 10px 30px;font-size:18px;line-height:30px;color:#1c2430}
+.plain p{margin:0 0 30px;font-size:18px;font-weight:400}
+.plain p.first{font-weight:700}
+@media(max-width:600px){.card.plain{margin:12px 10px 0}.card{padding:20px 16px}h1{font-size:23px}.plain{padding:8px 8px 24px}.plain p,.plain{font-size:16px;line-height:26px}}`;
 
-const page = (title, body, script = '') => `<!DOCTYPE html>
+const page = (title, body, script = '', plain = false) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -37,8 +42,8 @@ const page = (title, body, script = '') => `<!DOCTYPE html>
 <style>${CSS}</style>
 </head>
 <body>
-<header class="bar">${esc(title)}</header>
-<main class="card">
+<header class="bar"><button type="button" class="back" aria-label="Back" onclick="history.back()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>${esc(title)}</header>
+<main class="card${plain ? ' plain' : ''}">
 ${body}
 </main>${script}
 </body>
@@ -46,16 +51,11 @@ ${body}
 `;
 const write = (dir, html) => { mkdirSync(`public/${dir}`, { recursive: true }); writeFileSync(`public/${dir}/index.html`, html); };
 
-// ---- Privacy policy: the in-app text, verbatim ----
-let html = `<h1>${esc(POLICY_TITLE)}</h1>\n`;
-let inList = false;
-for (const [kind, text] of POLICY) {
-  if (kind !== 'li' && inList) { html += '</ul>\n'; inList = false; }
-  if (kind === 'li') { if (!inList) { html += '<ul>\n'; inList = true; } html += `<li>${esc(text)}</li>\n`; }
-  else html += `<${kind}>${esc(text)}</${kind}>\n`;
-}
-if (inList) html += '</ul>\n';
-write('privacy-policy', page('Privacy Policy', html));
+// ---- Privacy policy: the in-app text, verbatim, as plain paragraphs (no date line) ----
+let html = `<p class="first">Privacy Policy</p>\n`;
+html += `<p>${esc(POLICY_TITLE)}</p>\n`;
+for (const [, text] of POLICY) html += `<p>${esc(text)}</p>\n`;
+write('privacy-policy', page('Privacy Policy', html, '', true));
 
 // ---- Terms of service: consistent with the policy above ----
 const terms = `<h1>Terms of Service</h1>
