@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from './screens';
 import { useAppData } from './appdata';
 import { useT } from './i18n';
-import { POLICY, POLICY_TITLE } from './privacyText';
+import { POLICY, POLICY_TITLE, POLICY_UPDATED } from './privacyText';
 
 const EMAIL_KEY = 'profile_email';
 const savedEmail = () => { try { return localStorage.getItem(EMAIL_KEY) ?? ''; } catch { return ''; } };
@@ -42,6 +42,8 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
       <article className="policy-card">
         <h1>Privacy Policy</h1>
         <p>{POLICY_TITLE}</p>
+        <p>Privacy Policy</p>
+        <p>{POLICY_UPDATED}</p>
         {POLICY.map(([kind, text], i) => {
           if (kind === 'h2') return <h2 key={i}>{text}</h2>;
           if (kind === 'h3') return <h3 key={i}>{text}</h3>;

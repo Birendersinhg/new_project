@@ -5,6 +5,7 @@ const NAME = 'Shivam365';
 export const POLICY_EMAIL = 'hero32487@gmail.com';
 
 export const POLICY_TITLE = `Privacy Policy for ${NAME}`;
+export const POLICY_UPDATED = 'Last updated: Dec 25, 2026';
 
 export const POLICY: PolicyBlock[] = [
   ['p', 'This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You.'],
