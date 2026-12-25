@@ -47,6 +47,8 @@ const ALLOWED_ORIGINS = new Set([
   'https://localhost',
   'https://smartbharatquiz.com',
   'https://www.smartbharatquiz.com',
+  'https://shivam365.xyz',
+  'https://www.shivam365.xyz',
 ]);
 
 export async function handle(req: IncomingMessage, res: ServerResponse) {

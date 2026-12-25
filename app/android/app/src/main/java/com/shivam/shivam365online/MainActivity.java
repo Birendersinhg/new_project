@@ -1,4 +1,4 @@
-package com.gumv.rajan567apps;
+package com.shivam.shivam365online;
 
 import android.os.Bundle;
 import android.view.WindowManager;

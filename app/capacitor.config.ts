@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.gumv.rajan567apps',
+  appId: 'com.shivam.shivam365online',
   appName: 'Shivam365',
   webDir: 'dist',
   server: { androidScheme: 'https', cleartext: false },

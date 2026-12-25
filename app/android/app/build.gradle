@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.gumv.rajan567apps"
+    namespace = "com.shivam.shivam365online"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.gumv.rajan567apps"
+        applicationId "com.shivam.shivam365online"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 3
         versionName "1.2"
