@@ -40,12 +40,24 @@ const checkNewUser = (body: Record<string, unknown>) => {
 };
 
 // Step 1: lets the app check the name and number before it shows the password page.
+// At most 30 sign-up attempts per IP per hour, to stop mass fake accounts.
+const signups = new Map<string, { n: number; reset: number }>();
+function guardSignup(req: { socket: { remoteAddress?: string }; headers: Record<string, string | string[] | undefined> }) {
+  const fwd = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+  const ip = fwd || req.socket.remoteAddress || 'x';
+  const now = Date.now();
+  const e = signups.get(ip);
+  if (!e || e.reset < now) { signups.set(ip, { n: 1, reset: now + 3_600_000 }); return; }
+  if (++e.n > 30) throw new HttpError(429, 'Too many attempts. Please try again later.');
+}
+
 route('POST', '/api/auth/start', ({ body }) => {
   checkNewUser(body);
   return { ok: true };
 });
 
-route('POST', '/api/auth/register', ({ body }) => {
+route('POST', '/api/auth/register', ({ body, req }) => {
+  guardSignup(req);
   const { name, mobile } = checkNewUser(body);
   const password = str(body.password, 'Password', 100);
   if (password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
@@ -115,28 +127,36 @@ route('GET', '/api/markets', () => {
   }));
 });
 
-route('GET', '/api/settings', () => ({
+/** Game rates, bid limits and payment details go only to a logged-in account that the games are switched on for. */
+function gamingVisible(ctx: Parameters<typeof requireAuth>[0]): boolean {
+  if (getSetting('app_mode') === 'results') return false;
+  try { return !!sessionUser(ctx).active; } catch { return false; }
+}
+const NO_RATES = { single: 0, jodi: 0, sp: 0, dp: 0, tp: 0, half: 0, full: 0 };
+const NO_SLOT_RATES = { starSingle: 0, starSp: 0, starDp: 0, starTp: 0, jackpotJodi: 0 };
+
+route('GET', '/api/settings', (ctx) => { const g = gamingVisible(ctx); return {
   appName: (getSetting('app_name') || 'Shivam365').replace(/bharat\s*official|rajan\s*567/gi, 'Shivam365'),
   maintenance: { on: getSetting('maintenance_on') === '1', message: getSetting('maintenance_msg') },
   theme: { start: getSetting('theme_start'), end: getSetting('theme_end'), accent: getSetting('theme_accent'), bg: getSetting('theme_bg'), chart: getSetting('theme_chart') },
   ticker: getSetting('ticker'),
   phone: getSetting('contact_phone'),
   whatsapp: getSetting('whatsapp'),
-  minBid: Number(getSetting('min_bid')),
-  maxBid: Number(getSetting('max_bid')),
-  rates: getRates(),
-  slotRates: getSlotRates(),
-  howToPlay: getSetting('how_to_play'),
+  minBid: g ? Number(getSetting('min_bid')) : 0,
+  maxBid: g ? Number(getSetting('max_bid')) : 0,
+  rates: g ? getRates() : NO_RATES,
+  slotRates: g ? getSlotRates() : NO_SLOT_RATES,
+  howToPlay: g ? getSetting('how_to_play') : '',
   notice: getSetting('notice_board'),
   texts: {
     home: getSetting('text_home'), rates: getSetting('text_rates'), timetable: getSetting('text_timetable'),
-    support: getSetting('text_support'), game: getSetting('text_game'),
+    support: getSetting('text_support'), game: g ? getSetting('text_game') : '',
   },
   sliders: (JSON.parse(getSetting('sliders')) as { url: string; order: number }[]).map((s) => s.url),
   mode: getSetting('app_mode') === 'results' ? 'results' : 'gaming',
-  upi: publicUpi(),
-  trust: publicTrust(),
-}));
+  upi: g ? publicUpi() : { ...publicUpi(), enabled: false, vpa: '', mobile: '', note: '' },
+  trust: g ? publicTrust() : { title: '', items: [] },
+}; });
 
 // ---------- bids ----------
 route('POST', '/api/bids', (ctx) => {
@@ -336,7 +356,7 @@ function payerOf(v: unknown): string {
 }
 
 route('POST', '/api/payments/upi', (ctx) => {
-  const user = sessionUser(ctx);
+  const user = activeUser(ctx);
   const upi = publicUpi();
   if (!upi.enabled) throw new HttpError(400, 'UPI payments are not available right now');
   const amount = int(ctx.body.amount, 'Amount');
@@ -361,7 +381,7 @@ route('POST', '/api/payments/upi', (ctx) => {
 });
 
 route('GET', '/api/payments/mine', (ctx) => {
-  const user = sessionUser(ctx);
+  const user = activeUser(ctx);
   return {
     deposits: db.prepare('SELECT id, amount, utr, payer, status, remark, created_at AS date FROM upi_payments WHERE user_id = ? ORDER BY id DESC LIMIT 500').all(user.id),
     // The full account number is only ever shown to the admin; the app sees the last 4 digits.
@@ -374,7 +394,7 @@ route('GET', '/api/payments/mine', (ctx) => {
 
 // Withdrawals hold the points straight away, so the same balance cannot be bid and withdrawn.
 route('POST', '/api/withdrawals', (ctx) => {
-  const user = sessionUser(ctx);
+  const user = activeUser(ctx);
   const amount = int(ctx.body.amount, 'Amount');
   const min = Number(getSetting('min_withdraw')) || 1;
   if (amount < min) throw new HttpError(400, `Minimum withdrawal is ₹${min}`);

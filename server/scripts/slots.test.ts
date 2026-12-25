@@ -98,10 +98,10 @@ await api('POST', '/api/admin/disawar', { date: DATE, slot: '5:00 PM', jodi: '47
 check('declaring the same result again pays nothing extra', (await balance()) === beforeJackpot + 950);
 
 // ---------- rates ----------
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('settings expose the slot rates', r.data.slotRates?.starSp === 1500 && r.data.slotRates?.jackpotJodi === 950);
 r = await api('PUT', '/api/admin/settings', { slotRates: { starSingle: 90, starSp: 1400, starDp: 2800, starTp: 6000, jackpotJodi: 900 } }, adm);
-check('admin can change slot rates', r.status === 200 && (await api('GET', '/api/settings')).data.slotRates.jackpotJodi === 900);
+check('admin can change slot rates', r.status === 200 && (await api('GET', '/api/settings', undefined, user)).data.slotRates.jackpotJodi === 900);
 check('bad slot rate rejected', (await api('PUT', '/api/admin/settings', { slotRates: { starSingle: 0, starSp: 1, starDp: 1, starTp: 1, jackpotJodi: 1 } }, adm)).status === 400);
 
 // ---------- admin: list and revert slot bids ----------

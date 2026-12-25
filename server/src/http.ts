@@ -51,6 +51,17 @@ const ALLOWED_ORIGINS = new Set([
   'https://www.shivam365.xyz',
 ]);
 
+const SECURITY_HEADERS = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Cross-Origin-Resource-Policy': 'same-site',
+};
+
 export async function handle(req: IncomingMessage, res: ServerResponse) {
   // Allow requests from the website and the Capacitor Android app.
   const origin = req.headers.origin;
@@ -72,7 +83,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
 
   const url = new URL(req.url ?? '/', 'http://localhost');
   const send = (status: number, data: unknown) => {
-    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.writeHead(status, SECURITY_HEADERS);
     res.end(JSON.stringify(data));
   };
   try {

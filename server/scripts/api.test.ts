@@ -61,7 +61,7 @@ r = await api('POST', '/api/admin/login', { email: 'ADMIN@test.com', password: '
 const adm = r.data.token;
 check('admin login', r.status === 200 && !!adm);
 // Fresh installs default to results-only (Play review); the suite needs the games on.
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('fresh install defaults to results-only mode', r.data.mode === 'results');
 await api('PUT', '/api/admin/settings', { app_mode: 'gaming' }, adm);
 r = await api('GET', '/api/admin/users', undefined, adm);
@@ -152,21 +152,30 @@ check('bids back to pending', r.data.every((b: any) => b.status === 'pending'));
 r = await api('PUT', '/api/admin/settings', { ticker: 'Hello players', min_bid: '20', max_bid: '10' }, adm);
 check('max < min rejected', r.status === 400);
 r = await api('PUT', '/api/admin/settings', { ticker: 'Hello players', min_bid: '20', contact_phone: '+91 99999 11111', rates: { single: 95, jodi: 950, sp: 1400, dp: 2800, tp: 7000, half: 10000, full: 100000 } }, adm);
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('app sees new ticker, phone, min bid, rates', r.data.ticker === 'Hello players' && r.data.phone === '+91 99999 11111' && r.data.minBid === 20 && r.data.rates.single === 95);
 
 // ---------- app mode (gaming / results only) ----------
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('gaming mode is on after admin switches it', r.data.mode === 'gaming');
 r = await api('PUT', '/api/admin/settings', { app_mode: 'results' }, adm);
 check('admin saves results only mode', r.status === 200);
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('app sees results only mode', r.data.mode === 'results');
 r = await api('PUT', '/api/admin/settings', { app_mode: 'something' }, adm);
 check('unknown app mode rejected', r.status === 400);
 r = await api('PUT', '/api/admin/settings', { app_mode: 'gaming' }, adm);
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('admin can switch back to gaming mode', r.data.mode === 'gaming');
+
+// ---------- gaming data is hidden from anyone who is not an active gaming user ----------
+r = await api('GET', '/api/settings');
+check('logged-out callers get no rates, bid limits or payment details', r.data.rates.single === 0 && r.data.slotRates.jackpotJodi === 0 && r.data.maxBid === 0 && r.data.upi.enabled === false && r.data.howToPlay === '');
+r = await api('PUT', '/api/admin/settings', { app_mode: 'results' }, adm);
+r = await api('GET', '/api/settings', undefined, user);
+check('in results-only mode even a logged-in user gets no game data', r.data.rates.single === 0 && r.data.maxBid === 0);
+await api('PUT', '/api/admin/settings', { app_mode: 'gaming' }, adm);
+check('security headers are sent', (await fetch(`http://localhost:${port}/api/health`)).headers.get('x-content-type-options') === 'nosniff');
 
 // ---------- home card results ----------
 await api('POST', '/api/admin/results', { marketId: kalyan.id, date: '2026-11-19', session: 'open', pana: '128' }, adm);
@@ -182,18 +191,18 @@ check('yesterday\'s result does not show on today\'s card', k.openPana === '128'
 
 // ---------- content shown in the app ----------
 r = await api('PUT', '/api/admin/settings', { how_to_play: 'Pick a market...', notice_board: 'Be fair', whatsapp: '919999911111', sliders: [{ url: 'https://example.com/b.jpg', order: 2 }, { url: 'https://example.com/a.jpg', order: 1 }] }, adm);
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('app gets how-to-play, notice, whatsapp', r.data.howToPlay === 'Pick a market...' && r.data.notice === 'Be fair' && r.data.whatsapp === '919999911111');
 check('app gets slider images in display order', r.data.sliders.join() === 'https://example.com/a.jpg,https://example.com/b.jpg');
 r = await api('PUT', '/api/admin/settings', { sliders: [{ url: 'javascript:alert(1)' }] }, adm);
 check('non-http slider link rejected', r.status === 400);
 
 // ---------- payment trust and security messages ----------
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('app gets the trust and security messages', r.data.trust.title === 'Your payment is protected' && r.data.trust.items.length === 5 && r.data.trust.items[0] === 'Your payments are safe and secure.');
 r = await api('PUT', '/api/admin/settings', { trust_title: 'Pay safely', trust_note: ' Line one \n\nLine two\n' }, adm);
 check('admin saves the trust messages', r.status === 200);
-r = await api('GET', '/api/settings');
+r = await api('GET', '/api/settings', undefined, user);
 check('app sees the edited trust messages (blank lines dropped)', r.data.trust.title === 'Pay safely' && r.data.trust.items.join('|') === 'Line one|Line two');
 r = await api('PUT', '/api/admin/settings', { trust_note: '1\n2\n3\n4\n5\n6' }, adm);
 check('more than 5 trust messages rejected', r.status === 400);
@@ -259,31 +268,31 @@ check('old admin password no longer works', (await api('POST', '/api/admin/login
 
 // ---------- UPI payments (intent link + UTR, no gateway) ----------
 {
-  r = await api('GET', '/api/settings');
+  r = await api('GET', '/api/settings', undefined, user);
   check('UPI is off until the admin sets it up', r.data.upi.enabled === false);
   r = await api('POST', '/api/payments/upi', { amount: 500, utr: '123456789012', payer: 'ravi@ybl' }, user);
   check('deposit rejected while UPI is off', r.status === 400);
 
   r = await api('PUT', '/api/admin/settings', { upi_id: ' shop@okhdfc ', upi_name: 'My Shop', upi_note: 'Top up', upi_enabled: '1', min_deposit: '50', min_withdraw: '100' }, adm);
   check('admin saves UPI settings', r.status === 200);
-  r = await api('GET', '/api/settings');
+  r = await api('GET', '/api/settings', undefined, user);
   check('app sees the UPI ID (spaces cleaned) and limits', r.data.upi.enabled === true && r.data.upi.vpa === 'shop@okhdfc' && r.data.upi.name === 'My Shop' && r.data.upi.minDeposit === 50 && r.data.upi.minWithdraw === 100);
   r = await api('PUT', '/api/admin/settings', { upi_id: 'not-a-vpa' }, adm);
   check('bad UPI ID rejected by the admin settings', r.status === 400);
 
   // A merchant (P2M) VPA from a business app has its own local part: it is used exactly as pasted.
   r = await api('PUT', '/api/admin/settings', { upi_id: '3114065a@bandhan' }, adm);
-  const merchant = (await api('GET', '/api/settings')).data.upi;
+  const merchant = (await api('GET', '/api/settings', undefined, user)).data.upi;
   check('a merchant VPA is accepted as-is', r.status === 200 && merchant.vpa === '3114065a@bandhan');
   r = await api('PUT', '/api/admin/settings', { pay_mobile: '8778090684' }, adm);
-  const kept = (await api('GET', '/api/settings')).data.upi;
+  const kept = (await api('GET', '/api/settings', undefined, user)).data.upi;
   check('saving the payee mobile leaves the merchant VPA alone', r.status === 200 && kept.vpa === '3114065a@bandhan' && kept.mobile === '8778090684');
 
   // An ID built from a number still follows the number.
   await api('PUT', '/api/admin/settings', { upi_id: '9876543210@okhdfc' }, adm);
   r = await api('PUT', '/api/admin/settings', { pay_mobile: '87780 90684' }, adm);
   check('admin saves the payee mobile number', r.status === 200);
-  r = await api('GET', '/api/settings');
+  r = await api('GET', '/api/settings', undefined, user);
   check('the number-built UPI address is rebuilt from that number, keeping the handle', r.data.upi.mobile === '8778090684' && r.data.upi.vpa === '8778090684@okhdfc');
   r = await api('PUT', '/api/admin/settings', { pay_mobile: '12345' }, adm);
   check('a bad payee mobile number is rejected', r.status === 400);
