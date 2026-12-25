@@ -3,3 +3,6 @@ dist
 .vite
 *.log
 .DS_Store
+
+# Signed release builds (binaries; never commit)
+release-builds/
