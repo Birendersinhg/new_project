@@ -1,4 +1,4 @@
-package com.bst.shivaapps;
+package com.shiv.shivamgroup;
 
 import android.os.Bundle;
 import android.view.WindowManager;
