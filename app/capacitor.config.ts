@@ -1,9 +1,10 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.shivam.shivam365online',
+  appId: 'com.bst.shivaapps',
   appName: 'Shivam365',
   webDir: 'dist',
+  loggingBehavior: 'none',
   server: { androidScheme: 'https', cleartext: false },
   android: { allowMixedContent: false, webContentsDebuggingEnabled: false },
   plugins: {

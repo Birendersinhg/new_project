@@ -6,3 +6,10 @@ dist
 
 # Signed release builds (binaries; never commit)
 release-builds/
+
+# Signing secrets
+*.jks
+*.keystore
+*.p12
+local.properties
+keystore.properties

@@ -1,4 +1,4 @@
-package com.shivam.shivam365online;
+package com.bst.shivaapps;
 
 import android.os.Bundle;
 import android.view.WindowManager;

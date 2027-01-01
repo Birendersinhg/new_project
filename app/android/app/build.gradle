@@ -7,15 +7,30 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-def keystoreProps = new Properties()
-def keystoreFile = rootProject.file('keystore.properties')
-if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+// Upload-key settings come from android/local.properties (not in git) or environment variables.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+def signingValue = { String prop, String env -> localProps.getProperty(prop) ?: System.getenv(env) }
+def uploadStoreFile = signingValue('uploadStoreFile', 'UPLOAD_STORE_FILE')
+def uploadStorePassword = signingValue('uploadStorePassword', 'UPLOAD_STORE_PASSWORD')
+def uploadKeyAlias = signingValue('uploadKeyAlias', 'UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = signingValue('uploadKeyPassword', 'UPLOAD_KEY_PASSWORD')
+def hasUploadKey = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
+
+// Never produce an unsigned (or debug-signed) release by accident.
+gradle.taskGraph.whenReady { graph ->
+    if (!hasUploadKey && graph.allTasks.any { it.project == project && it.name ==~ /(package|sign)Release(Bundle)?/ }) {
+        throw new GradleException('Release signing is not configured. Set uploadStoreFile, uploadStorePassword, ' +
+            'uploadKeyAlias and uploadKeyPassword in android/local.properties, or the UPLOAD_* environment variables.')
+    }
+}
 
 android {
-    namespace = "com.shivam.shivam365online"
+    namespace = "com.bst.shivaapps"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.shivam.shivam365online"
+        applicationId "com.bst.shivaapps"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 9
         versionName "1.8"
@@ -23,25 +38,34 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            ignoreAssetsPattern = '!*.bak:!*.map:!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
         release {
-            if (keystoreProps['storeFile']) {
-                storeFile file(keystoreProps['storeFile'])
-                storePassword keystoreProps['storePassword']
-                keyAlias keystoreProps['keyAlias']
-                keyPassword keystoreProps['keyPassword']
+            if (hasUploadKey) {
+                storeFile file(uploadStoreFile)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
             }
+        }
+    }
+    // Build metadata and debugging helpers the app never reads.
+    packaging {
+        resources {
+            excludes += ['DebugProbesKt.bin', 'kotlin/**', 'kotlin-tooling-metadata.json',
+                'META-INF/*.version', 'META-INF/**/LICENSE.txt', 'META-INF/*.kotlin_module']
         }
     }
     buildTypes {
         release {
-            if (keystoreProps['storeFile']) signingConfig signingConfigs.release
+            if (hasUploadKey) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
             debuggable false
+            // Don't embed the git revision in the bundle.
+            vcsInfo { include false }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
