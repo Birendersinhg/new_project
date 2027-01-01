@@ -1,4 +1,4 @@
-package com.shiv.shivamgroup;
+package com.kbs.shivamgroup;
 
 import android.os.Bundle;
 import android.view.WindowManager;

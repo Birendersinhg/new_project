@@ -27,10 +27,10 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 android {
-    namespace = "com.shiv.shivamgroup"
+    namespace = "com.kbs.shivamgroup"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.shiv.shivamgroup"
+        applicationId "com.kbs.shivamgroup"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 9
         versionName "1.8"

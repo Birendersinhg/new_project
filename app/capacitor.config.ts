@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.shiv.shivamgroup',
+  appId: 'com.kbs.shivamgroup',
   appName: 'Shivam365',
   webDir: 'dist',
   loggingBehavior: 'none',
